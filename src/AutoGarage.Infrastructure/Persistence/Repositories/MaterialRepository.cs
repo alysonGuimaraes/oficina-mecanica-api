@@ -32,8 +32,8 @@ public class MaterialRepository : IMaterialReadOnlyRepository, IMaterialWriteOnl
 
     public async Task<Material?> GetById(Guid id, CancellationToken cancellationToken)
     {
+        // Rastreada de propósito: o EF guarda o xmin lido e o usa no UPDATE (controle de concorrência).
         return await _context.Materials
-            .AsNoTracking()
             .FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
     }
 
