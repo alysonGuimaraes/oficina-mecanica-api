@@ -10,6 +10,15 @@ public class MaterialConfiguration : IEntityTypeConfiguration<Material>
     {
         builder.ToTable("materials");
 
+        // Token de concorrência fora do domínio: a coluna xmin do PostgreSQL muda a cada gravação.
+        // Com leitura rastreada, o EF usa o valor lido no WHERE do UPDATE. Duas baixas concorrentes
+        // no mesmo material não podem ser ambas confirmadas: a segunda falha e a transação é revertida.
+        builder.Property<uint>("xmin")
+            .HasColumnName("xmin")
+            .HasColumnType("xid")
+            .ValueGeneratedOnAddOrUpdate()
+            .IsConcurrencyToken();
+
         builder.HasKey(m => m.Id);
 
         builder.Property(m => m.Name)
