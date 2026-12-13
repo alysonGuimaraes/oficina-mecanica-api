@@ -8,6 +8,106 @@
 
 **Mapeamento do EF Core:** `AppDbContext` aplica as configurações de `Persistence/Configurations/`. Elas descrevem as mesmas constraints usadas pelas consultas, e precisam ficar alinhadas com as migrations.
 
+## Diagrama ER
+
+Gerado a partir das migrations (`Version000001` a `Version000007`). Mostra as chaves e as constraints principais. As colunas completas estão em cada tabela abaixo.
+
+```mermaid
+erDiagram
+    employees ||--o{ service_order_status_history : "EmployeeId"
+    customers ||--o{ vehicles : "CustomerId"
+    customers ||--o{ service_orders : "CustomerId"
+    vehicles ||--o{ service_orders : "VehicleId"
+    service_orders ||--o{ service_order_services : "ServiceOrderId"
+    services ||--o{ service_order_services : "ServiceId"
+    service_orders ||--o{ service_order_materials : "ServiceOrderId"
+    materials ||--o{ service_order_materials : "MaterialId"
+    materials ||--o{ material_transactions : "MaterialId"
+    service_orders |o--o{ material_transactions : "ServiceOrderId (opcional)"
+    service_orders ||--o{ service_order_status_history : "ServiceOrderId"
+
+    employees {
+        uuid Id PK
+        varchar Email UK
+        int Role
+        int Status
+    }
+    customers {
+        uuid Id PK
+        varchar Document UK
+        varchar Email UK
+        int Status
+    }
+    vehicles {
+        uuid Id PK
+        varchar Plate UK
+        uuid CustomerId FK
+        int Status
+    }
+    services {
+        uuid Id PK
+        varchar Name UK
+        numeric Price
+        int Status
+    }
+    materials {
+        uuid Id PK
+        varchar Name UK
+        int StockQuantity
+        int Status
+    }
+    material_transactions {
+        uuid Id PK
+        uuid MaterialId FK
+        uuid ServiceOrderId FK
+        int Type
+        int Quantity
+        int BalanceAfter
+    }
+    service_orders {
+        uuid Id PK
+        uuid CustomerId FK
+        uuid VehicleId FK
+        int Status
+    }
+    service_order_services {
+        uuid Id PK
+        uuid ServiceOrderId FK
+        uuid ServiceId FK
+        numeric Price
+        int Status
+    }
+    service_order_materials {
+        uuid Id PK
+        uuid ServiceOrderId FK
+        uuid MaterialId FK
+        int Quantity
+        numeric UnitPrice
+        int Status
+    }
+    service_order_status_history {
+        uuid Id PK
+        uuid ServiceOrderId FK
+        uuid EmployeeId FK
+        int EventType
+    }
+```
+
+**Observações do diagrama:**
+- `service_order_status_history.ItemId` (inclusão e remoção de itens) não tem FK, porque aponta para uma de duas tabelas (`service_order_services` ou `service_order_materials`).
+- `material_transactions.ServiceOrderId` é nulo nas entradas de estoque sem vínculo com OS.
+- Itens de OS usam `Status` (`ACTIVE`/`INACTIVE`) em vez de exclusão física, e a remoção fica no histórico.
+
+## Por que PostgreSQL
+
+- **Constraints no banco.** Unicidade de CPF/CNPJ, placa, e-mail e nomes, chaves estrangeiras e `CHECK` de preço e saldo são aplicados pelo banco. A aplicação não é a única barreira, o que importa com mais de uma réplica da API (M3).
+- **Transações.** A baixa de estoque e a mudança de status da OS são confirmadas juntas, em um único `SaveChanges`. Falha em qualquer parte reverte tudo, sem baixa parcial.
+- **Controle de concorrência.** A coluna `xmin` do PostgreSQL funciona como token de versão da linha. É ela que protege o saldo de material contra baixas simultâneas (S1, ver pendências).
+- **Ambiente.** Cloud SQL para PostgreSQL 15 é o banco gerenciado no GCP, conforme a RFC-001. O provedor Npgsql para EF Core é maduro e é o que a API já usa.
+- **Tipos adequados.** `uuid` para identificadores, `timestamptz` para datas em UTC e `numeric(10,2)` para valores monetários.
+
+**Limites conhecidos:** o schema é relacional e simples, e não usa recursos específicos do PostgreSQL, como `jsonb` ou particionamento. Outro banco relacional atenderia ao mesmo caso de uso. A escolha se justifica pela adequação ao domínio e pelo ambiente, não por exclusividade. O tamanho da instância atual (`db-f1-micro`, sem alta disponibilidade) é tratado em O2.
+
 ## Regra de tradução
 
 | Coluna no schema | Propriedade no código | Observação |
@@ -157,10 +257,10 @@ Na API, enums trafegam como texto (`ACTIVE`, `MECHANIC`), por causa de `JsonStri
 
 **Leitura do modelo:**
 - A transação é um registro imutável: nunca é alterada nem removida. Por isso a tabela não tem `Status` nem `UpdatedAt`.
-- A entrada de estoque grava uma transação `IN` sem vínculo com OS. A coluna `ServiceOrderId` (`uuid`, nulo, FK para `service_orders(Id)`) será adicionada na mesma migration das tabelas de OS, ainda não existe no schema. Ela será preenchida na devolução de estoque por cancelamento, que grava uma transação `IN` vinculada à OS.
-- Duas movimentações simultâneas no mesmo material não têm proteção explícita contra saldo incorreto (ver pendências).
+- A entrada de estoque grava uma transação `IN` sem vínculo com OS. A coluna `ServiceOrderId` (`uuid`, nulo, FK para `service_orders(Id)`) existe desde a `Version000007`. Ela é preenchida na devolução de estoque por cancelamento, que grava uma transação `IN` vinculada à OS.
+- Movimentações simultâneas no mesmo material são protegidas pelo token `xmin` (ver pendências).
 
-## Ordens de serviço (planejado, sem migration)
+## Ordens de serviço (migration `Version000007`)
 
 ### service_orders
 
@@ -242,9 +342,22 @@ Na API, enums trafegam como texto (`ACTIVE`, `MECHANIC`), por causa de `JsonStri
 - `ItemDirection` = `IN` é inclusão na OS, e `OUT` é remoção. Não tem relação com a movimentação de estoque (`material_transactions.Type`), embora use a mesma ideia de entrada e saída.
 - Regra de coerência, no banco ou na aplicação: `ItemId` e `ItemDirection` são nulos juntos. Em eventos `STATUS_CHANGE`, os dois são nulos.
 
-### Alteração em material_transactions (planejada)
+### Alteração em material_transactions (já aplicada)
 
-- Coluna `ServiceOrderId` (`uuid`, nulo, FK para `service_orders(Id)`, `ON DELETE NO ACTION`) entra na mesma migration. Ver a leitura do modelo de `material_transactions`.
+- Coluna `ServiceOrderId` (`uuid`, nulo, FK para `service_orders(Id)`, `ON DELETE NO ACTION`) foi criada na `Version000007`. Ver a leitura do modelo de `material_transactions`.
+
+## Índices verificados (M2)
+
+Medido com `EXPLAIN (ANALYZE)` em PostgreSQL 15, com as migrations reais aplicadas e 50 mil clientes, 50 mil veículos e 200 mil OS. Os números são do ambiente de teste, não de produção.
+
+| Consulta | Plano | Tempo |
+|---|---|---|
+| Cliente por CPF (`GetByDocument`) | Index Scan em `IX_customers_Document` | 0,03 ms |
+| OS de um cliente, sem `DELIVERED`, ordenadas por status | Bitmap Index Scan em `IX_service_orders_CustomerId` | 0,06 ms |
+| Listagem geral de OS sem `DELIVERED` | Index Scan em `IX_service_orders_Status`, filtrando 175 mil de 200 mil linhas | 37 ms |
+| OS por status igual | Bitmap Index Scan em `IX_service_orders_Status` | 4,9 ms |
+
+**Conclusão:** as consultas de cliente, CPF e OS por cliente usam índice. A listagem geral lê quase toda a tabela, porque o índice por `Status` não ajuda com `<>`. Para o volume de uma oficina isso é aceitável. Se a listagem crescer, um índice parcial `WHERE "Status" <> 8` (`DELIVERED`) resolve, em nova migration.
 
 ## Pendências
 
@@ -253,5 +366,4 @@ Na API, enums trafegam como texto (`ACTIVE`, `MECHANIC`), por causa de `JsonStri
 | Algoritmo do hash de senha | SHA-512 com chave fixa. A spec pede bcrypt. Trocar exige recriar os hashes existentes. |
 | Unicidade de `Name` | A spec não exige, e o schema não tem índice. Decidir se o nome deve ser único. |
 | Índice único de e-mail sem diferenciar caixa | Hoje o índice é sensível à caixa. Um índice sobre `lower("Email")` fecharia a brecha da corrida, mas exige nova migration. |
-| Ordens de serviço | Tabelas documentadas como planejadas, sem migration. Passam a valer como schema quando a migration for criada. |
-| Concorrência no saldo de material | Sem token de concorrência, por decisão, inclusive para a baixa por OS (aprovação e `in-execution`). Duas movimentações simultâneas no mesmo material podem gravar saldo incorreto. Risco aceito. |
+| Concorrência no saldo de material | Resolvido na branch `fix/estoque-concorrencia` (S1): `Material` usa o token `xmin` do PostgreSQL, e a segunda baixa concorrente falha com `409`, revertendo a transação inteira. Aguarda merge na `main`. |
