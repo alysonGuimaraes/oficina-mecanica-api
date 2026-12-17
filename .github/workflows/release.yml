@@ -183,16 +183,14 @@ jobs:
           location: ${{ env.REGION }}
 
       # Builds the ConfigMap env file: the non-secret runtime config plus the database
-      # connection string, assembled here from the Cloud SQL private IP and the DB_PASSWORD
-      # GitHub secret. The ConnectionStrings__ key must not come from RUNTIME_CONFIG.
+      # connection string. The connection uses the application database user (autogarage_app),
+      # whose password is read from Secret Manager (written by oficina-mecanica-db).
+      # The ConnectionStrings__ key must not come from RUNTIME_CONFIG.
       - name: Write runtime config
         env:
           RUNTIME_CONFIG: ${{ secrets.RUNTIME_CONFIG }}
-          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           JWT_KEY: ${{ secrets.JWT_KEY }}
           PASSWORD_ADDITIONAL_KEY: ${{ secrets.PASSWORD_ADDITIONAL_KEY }}
-          BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.BOOTSTRAP_ADMIN_EMAIL }}
-          BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.BOOTSTRAP_ADMIN_PASSWORD }}
           JWT_EXPIRES_IN_MINUTES: ${{ vars.JWT_EXPIRES_IN_MINUTES }}
           GCP_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
           BREVO_ENABLED: ${{ vars.BREVO_ENABLED }}
@@ -206,10 +204,6 @@ jobs:
           fi
           if ! [[ "$JWT_EXPIRES_IN_MINUTES" =~ ^[1-9][0-9]*$ ]]; then
             echo "::error::The JWT_EXPIRES_IN_MINUTES variable must be a positive integer (token lifetime in minutes)."
-            exit 1
-          fi
-          if [ -z "$BOOTSTRAP_ADMIN_EMAIL" ] || [ -z "$BOOTSTRAP_ADMIN_PASSWORD" ]; then
-            echo "::error::The BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD secrets must be set (first employee, admin)."
             exit 1
           fi
           # BREVO_ENABLED vem da variável do GitHub. Sem valor, o padrão é false (nenhum e-mail sai).
@@ -233,6 +227,11 @@ jobs:
           fi
           # --project is explicit: the auth action does not set the gcloud default project.
           DB_HOST=$(gcloud sql instances describe "$DB_INSTANCE" --project "$GCP_PROJECT" --format='value(ipAddresses[0].ipAddress)')
+          DB_APP_PASSWORD=$(gcloud secrets versions access latest --secret=autogarage-db-app-password --project="$GCP_PROJECT")
+          if [ -z "$DB_HOST" ] || [ -z "$DB_APP_PASSWORD" ]; then
+            echo "::error::Could not read the Cloud SQL address or the application database password. Run oficina-mecanica-db first."
+            exit 1
+          fi
           # Non-sensitive values go to the ConfigMap (runtime-config.env).
           {
             printf '%s\n' "$RUNTIME_CONFIG"
@@ -242,14 +241,12 @@ jobs:
             echo "Settings__Brevo__FromName=AutoGarage"
           } > "$OVERLAY/runtime-config.env"
 
-          # Sensitive values go to the Secret (secret.env): connection string with the password,
-          # JWT signing key, password pepper, bootstrap admin credentials and the Brevo API key.
+          # Sensitive values go to the Secret (secret.env): connection string with the application
+          # user's password, JWT signing key, password pepper and the Brevo API key.
           {
-            echo "ConnectionStrings__DefaultConnection=Host=$DB_HOST;Port=5432;Database=autogarage;Username=autogarage_admin;Password=$DB_PASSWORD"
+            echo "ConnectionStrings__DefaultConnection=Host=$DB_HOST;Port=5432;Database=autogarage;Username=autogarage_app;Password=$DB_APP_PASSWORD"
             echo "Settings__Jwt__Key=$JWT_KEY"
             echo "Settings__Password__AdditionalKey=$PASSWORD_ADDITIONAL_KEY"
-            echo "Settings__BootstrapAdmin__Email=$BOOTSTRAP_ADMIN_EMAIL"
-            echo "Settings__BootstrapAdmin__Password=$BOOTSTRAP_ADMIN_PASSWORD"
             echo "Settings__Brevo__ApiKey=$EMAIL_SENDER_API_KEY"
           } > "$OVERLAY/secret.env"
 
