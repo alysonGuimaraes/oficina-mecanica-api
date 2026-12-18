@@ -1,0 +1,13 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: autogarage-api-pdb
+  labels:
+    app: autogarage-api
+spec:
+  # One pod at a time may be evicted (node drain, upgrade). minAvailable: 1 would block
+  # draining the node while the HPA is at its minimum of 1 replica.
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: autogarage-api
