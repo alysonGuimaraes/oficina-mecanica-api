@@ -14,7 +14,7 @@ O código segue **Domain-Driven Design** com **Clean Architecture**: o domínio 
 src/
 ├── AutoGarage.Domain/                   # entidades, value objects, máquina de estados e interfaces de repositório
 ├── AutoGarage.Application/              # casos de uso, validadores e serviços de aplicação
-├── AutoGarage.Infrastructure/           # EF Core (Npgsql), migrations FluentMigrator, geração de token JWT
+├── AutoGarage.Infrastructure/           # EF Core (Npgsql), geração de token JWT
 ├── AutoGarage.Api/                      # controllers, autenticação, tratamento de erros e Program.cs
 └── Shared/AutoGarage.Communication/     # requests e responses HTTP
 tests/                                   # testes unitários (Domain e Application) e de integração
@@ -37,12 +37,12 @@ tests/                                   # testes unitários (Domain e Applicati
 - **API (ASP.NET Core, .NET 10)**: autenticação JWT Bearer. Login, health check e acompanhamento público são anônimos; o restante exige token.
 - **Application**: casos de uso e validadores, sem dependência de infraestrutura.
 - **Domain**: entidades, máquina de estados das ordens de serviço, regras de orçamento e de estoque.
-- **Infrastructure**: persistência, migrations e geração de token.
+- **Infrastructure**: persistência e geração de token. O schema vem do repositório `oficina-mecanica-db`.
 
 ### Documentação de código
 
 - [Arquitetura](docs/arquitetura/README.md): camadas, regras de dependência, padrões e fluxo de uma requisição.
-- [Modelo de dados](docs/arquitetura/modelo-de-dados.md): tabelas, colunas e migrations.
+- [Modelo de dados](docs/arquitetura/modelo-de-dados.md): tabelas, colunas e regras do schema.
 - [Linguagem ubíqua](docs/arquitetura/linguagem-ubiqua.md): glossário do negócio e estados da ordem de serviço.
 - [Princípios de código](docs/principios-de-codigo/Principios-de-Codigo.md): DDD, DRY, KISS, Clean Code e SOLID.
 - [Value objects e entidades](docs/principios-de-codigo/ValueObjects-e-Entidades.md).

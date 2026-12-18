@@ -15,11 +15,9 @@ using AutoGarage.Application.Services.Notifications;
 using AutoGarage.Infrastructure.Notifications;
 using AutoGarage.Infrastructure.Persistence;
 using AutoGarage.Infrastructure.Persistence.Repositories;
-using FluentMigrator.Runner;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using System.Reflection;
 
 namespace AutoGarage.Infrastructure;
 
@@ -35,8 +33,6 @@ public static class DependencyInjection
         AddRepositories(services);
 
         AddDbContext(services, configuration);
-
-        AddFluentMigrator_Postgres(services, configuration);
 
         return services;
     }
@@ -126,18 +122,5 @@ public static class DependencyInjection
         services.AddScoped<IServiceOrderMaterialWriteOnlyRepository, ServiceOrderMaterialRepository>();
         services.AddScoped<IServiceOrderStatusHistoryReadOnlyRepository, ServiceOrderStatusHistoryRepository>();
         services.AddScoped<IServiceOrderStatusHistoryWriteOnlyRepository, ServiceOrderStatusHistoryRepository>();
-    }
-
-    private static void AddFluentMigrator_Postgres(IServiceCollection services, IConfiguration configuration)
-    {
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
-
-        services.AddFluentMigratorCore().ConfigureRunner(options =>
-        {
-            options
-                .AddPostgres()
-                .WithGlobalConnectionString(connectionString)
-                .ScanIn(Assembly.Load("AutoGarage.Infrastructure")).For.All();
-        });
     }
 }

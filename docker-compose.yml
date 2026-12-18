@@ -2,6 +2,9 @@ name: autogarage-local
 
 # Ephemeral test environment: PostgreSQL + API.
 # The database lives in a tmpfs, so nothing persists after `docker compose down`.
+# The schema comes from the migrations of oficina-mecanica-db, applied by the PostgreSQL image on
+# the first start of an empty volume (docker-entrypoint-initdb.d). The API does not create the schema.
+# The migrations folder is read from DB_MIGRATIONS_DIR (default: a sibling checkout of oficina-mecanica-db).
 # Start with:   docker compose up --build -d
 # Reset data:   docker compose down && docker compose up --build -d
 # The values below are throwaway test values, not secrets. Never reuse them in production.
@@ -13,10 +16,15 @@ services:
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=autogarage
+    volumes:
+      - ${DB_MIGRATIONS_DIR:-../oficina-mecanica-db/migrations}:/docker-entrypoint-initdb.d:ro
     tmpfs:
       - /var/lib/postgresql/data
+    # The init scripts run on a temporary server that only listens on the socket. The TCP check
+    # only passes once the final server is up, which is after every migration has been applied.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d autogarage"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -34,11 +42,9 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_HTTP_PORTS=8080
-      # Connects to the db service by its compose name. The API creates the database and runs migrations on startup.
+      # Connects to the db service by its compose name. The schema was already created by the db init scripts.
       - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=autogarage;Username=postgres;Password=postgres
       # Outside a developer machine there are no user-secrets, so these keys must be provided explicitly.
       - Settings__Jwt__Key=compose-test-jwt-key-not-a-secret-0123456789
       - Settings__Password__AdditionalKey=compose-test-pepper
-      # Seeds the test records (services, materials, customers, vehicles, orders and employees) at startup.
-      - Settings__TestData__Enabled=true
     restart: unless-stopped

@@ -2,9 +2,9 @@
 
 **Fonte de verdade dos nomes:** o schema criado pelas migrations. Quando o código divergir do schema, o schema vence e o código é ajustado.
 
-**Quem cria o schema:** FluentMigrator, executado na inicialização da API (`DatabaseMigrations.Migrate`), que também cria o banco caso ele não exista. As migrations ficam em `src/AutoGarage.Infrastructure/Migrations/Versions/`.
+**Quem cria o schema:** o repositório `oficina-mecanica-db`, em SQL puro (`migrations/V000001` a `V000008`). O workflow de banco aplica o arquivo de import no Cloud SQL antes do deploy da API. A API não roda migrations na inicialização.
 
-**Regra de migrations:** toda mudança de schema é uma classe nova `Version<NNNNNN>` herdando de `VersionBase` (ou de `ForwardOnlyMigration`), com número seguinte ao último. **Nunca altere uma migration já aplicada**: ela já rodou nos bancos existentes, e a alteração não chega a eles.
+**Regra de migrations:** toda mudança de schema é um arquivo novo `V<NNNNNN>__descricao.sql` em `oficina-mecanica-db/migrations/`, com número seguinte ao último. **Nunca altere uma migration já aplicada**: ela já rodou nos bancos existentes, e a alteração não chega a eles.
 
 **Mapeamento do EF Core:** `AppDbContext` aplica as configurações de `Persistence/Configurations/`. Elas descrevem as mesmas constraints usadas pelas consultas, e precisam ficar alinhadas com as migrations.
 
