@@ -13,7 +13,7 @@ src/AutoGarage.slnx
 ├── src/
 │   ├── AutoGarage.Domain          # Núcleo do domínio - Regras de negócio puras
 │   ├── AutoGarage.Application     # Casos de uso e validações - Orquestração
-│   ├── AutoGarage.Infrastructure  # Implementações - Persistência, migrations, DI
+│   ├── AutoGarage.Infrastructure  # Implementações - Persistência, DI
 │   ├── AutoGarage.Api             # Apresentação - Controllers, ExceptionHandler, Program.cs
 │   └── Shared/AutoGarage.Communication  # Contratos HTTP (Requests/Responses) compartilhados
 └── tests/
@@ -85,7 +85,7 @@ graph TD
 
 **O que vai aqui:**
 - **Persistence**: `AppDbContext` do Entity Framework Core, configurações de entidade e repositórios
-- **Migrations**: Migrations versionadas com FluentMigrator (`Migrations/Versions/`)
+- **Schema**: versionado no repositório `oficina-mecanica-db` (`migrations/`, SQL puro, aplicado antes do deploy da API)
 - **Dependency Injection**: `AddInfrastructure`, chamado no `Program.cs` da Api
 
 **Regras:**
@@ -146,7 +146,7 @@ Esta tabela lista o que está em uso. Pacotes referenciados mas ainda sem uso es
 |---|---|
 | **Api** | ASP.NET Core 10, Microsoft.AspNetCore.OpenApi, Scalar.AspNetCore (interface da documentação, só em Development), Microsoft.AspNetCore.Authentication.JwtBearer, Health Checks |
 | **Application** | FluentValidation, Mapster |
-| **Infrastructure** | Entity Framework Core 10, Npgsql.EntityFrameworkCore.PostgreSQL, FluentMigrator, Dapper (criação do banco na inicialização). Referenciado, sem uso ainda: Microsoft.AspNetCore.Identity |
+| **Infrastructure** | Entity Framework Core 10, Npgsql.EntityFrameworkCore.PostgreSQL, Dapper. Referenciado, sem uso ainda: Microsoft.AspNetCore.Identity |
 | **Domain** | Puro C# (sem dependências externas) |
 | **Testes** | xUnit 2.9.3, Shouldly, Bogus (dados de teste), Microsoft.EntityFrameworkCore.InMemory (integração sem banco externo), coverlet.collector |
 
