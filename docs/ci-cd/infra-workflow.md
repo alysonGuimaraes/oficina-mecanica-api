@@ -1,10 +1,17 @@
 # Infrastructure Workflow
 
-Arquivo: `.github/workflows/infra.yml`
+Repositório: `oficina-mecanica-infra`. Arquivo: `.github/workflows/infra.yml`
 
 ## Objetivo
 
-Provisionar, configurar ou destruir toda a stack GCP necessária para rodar o **AutoGarage**. É 100% **manual** (`workflow_dispatch`), voltado para estudo e bootstrap da infraestrutura.
+Provisionar ou destruir toda a stack GCP necessária para rodar o **AutoGarage**: rede, GKE, Artifact Registry, Cloud SQL, Gateway e Cloud Armor. É 100% **manual** (`workflow_dispatch`), voltado para estudo, em um modelo efêmero: o ambiente é criado para testes e destruído em seguida, para evitar custo.
+
+O banco (usuários, senhas e schema) não faz parte deste workflow. Ele é aplicado pelo workflow `db.yml`, do repositório `oficina-mecanica-db`.
+
+## Ordem de execução
+
+- **Criar:** `infra.yml` (`apply`) → `db.yml` (`apply`) → release da API (tag `v*`).
+- **Destruir:** `db.yml` (`destroy`) → `infra.yml` (`destroy`). O banco existe dentro da instância do Cloud SQL, que a infra remove, então ele deve ser destruído antes.
 
 ## Trigger
 
@@ -30,8 +37,8 @@ permissions:
   id-token: write
 ```
 
-- `contents: read`: Checkout do repositório
-- `id-token: write`: Necessário para autenticação via **Workload Identity Federation**
+- `contents: read`: checkout do repositório.
+- `id-token: write`: necessário para autenticação via **Workload Identity Federation**.
 
 ## Concorrência
 
@@ -41,7 +48,7 @@ concurrency:
   cancel-in-progress: false
 ```
 
-Garante **apenas uma execução por vez**. Nunca cancela operações em andamento (evita corrupções no estado Terraform).
+Garante **apenas uma execução por vez**. Nunca cancela operações em andamento, para evitar corrupção do estado do Terraform.
 
 ## Variáveis de Ambiente
 
@@ -53,27 +60,30 @@ env:
   TF_VAR_region: ${{ vars.GCP_REGION }}
 ```
 
-Passa variáveis diretamente para o Terraform via `TF_VAR_*`.
+Passa variáveis diretamente para o Terraform via `TF_VAR_*`. `DB_PASSWORD` define a senha do usuário administrador do Cloud SQL (`autogarage_admin`), criado pela infra. A aplicação não usa esse usuário.
 
 ## Job 1: `terraform`
 
-Roda em `ubuntu-latest`, diretório `infra/`.
+Roda em `ubuntu-latest`, na raiz do repositório. O state fica no bucket `autogarage-tfstate-production`, com prefixo `terraform/infra`.
 
 ### Steps
 
-| Step | Ação | Descrição |
-|---|---|---|
-| **Checkout** | `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1` | Clona o repositório. |
-| **Authenticate to Google Cloud** | `google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093` | Autentica via WIF com `GCP_WORKLOAD_IDENTITY_PROVIDER` e `GCP_SERVICE_ACCOUNT`. |
-| **Setup Terraform** | `hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e` | Instala Terraform `1.16.4`. |
-| **Terraform Init** | `terraform init -input=false` | Inicializa backend e providers. |
-| **Terraform Validate** | `terraform validate` | Valida configuração Terraform. |
-| **Terraform Apply** | *apenas se `action == 'apply'`* | `terraform plan -out=tfplan` seguido de `terraform apply -auto-approve tfplan`. |
-| **Terraform Destroy** | *apenas se `action == 'destroy'`* | `terraform destroy -auto-approve`. |
+| Step | Ação | Quando | Descrição |
+|---|---|---|---|
+| **Checkout** | `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1` | sempre | Clona o repositório. |
+| **Authenticate to Google Cloud** | `google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093` | sempre | Autentica via WIF com `GCP_WORKLOAD_IDENTITY_PROVIDER` e `GCP_SERVICE_ACCOUNT`. |
+| **Setup Terraform** | `hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e` | sempre | Instala Terraform `1.16.4`. |
+| **Terraform Init** | `terraform init -input=false` | sempre | Inicializa backend e providers. |
+| **Terraform Validate** | `terraform validate` | sempre | Valida a configuração. |
+| **Terraform Apply** | `terraform plan -out=tfplan` e `terraform apply -auto-approve tfplan` | `apply` | Cria ou atualiza a infraestrutura. |
+| **Check cluster exists** | `gcloud container clusters describe` | `destroy` | Verifica se o cluster existe, para decidir se há Gateway a remover. |
+| **Get GKE credentials** | `google-github-actions/get-gke-credentials@3da1e46a907576cefaa90c484278bb5b259dd395` | `destroy`, se o cluster existir | Configura o `kubeconfig` e instala o `gke-gcloud-auth-plugin`, necessário ao `kubectl` no runner. |
+| **Remove shared Gateway** | `kubectl delete -f k8s/shared/ --ignore-not-found --wait=true --timeout=10m` | `destroy`, se o cluster existir | Remove o Gateway antes da destruição da rede. O load balancer criado pelo Gateway impede a remoção da VPC. |
+| **Terraform Destroy** | `terraform destroy -auto-approve` | `destroy` | Destrói toda a infraestrutura. |
 
 ## Job 2: `configure-cluster`
 
-Depende de `terraform`. **Executado apenas quando `apply`**.
+Depende de `terraform` e **executa apenas em `apply`**. Nome exibido: *Check cluster nodes*.
 
 Roda em `ubuntu-latest` com env:
 
@@ -87,21 +97,30 @@ env:
 
 | Step | Ação | Descrição |
 |---|---|---|
-| **Checkout** | `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1` | Clona repositório. |
+| **Checkout** | `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1` | Clona o repositório. |
 | **Authenticate to Google Cloud** | `google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093` | Autentica no GCP. |
-| **Get GKE credentials** | `google-github-actions/get-gke-credentials@3da1e46a907576cefaa90c484278bb5b259dd395` | Configura `kubeconfig` para acessar o cluster. |
-| **Wait for nodes to be ready** | `kubectl wait --for=condition=Ready nodes --all --timeout=5m` | Aguarda nós do GKE ficarem prontos. |
+| **Get GKE credentials** | `google-github-actions/get-gke-credentials@3da1e46a907576cefaa90c484278bb5b259dd395` | Configura o `kubeconfig` para acessar o cluster. |
+| **Wait for nodes to be ready** | `kubectl wait --for=condition=Ready nodes --all --timeout=5m` | Aguarda os nós do GKE ficarem prontos. |
+| **Apply shared Gateway** | `kubectl apply -f k8s/shared/` | Aplica o Gateway (`k8s/shared/gateway.yaml`), que usa o IP estático e o certificado criados pelo Terraform. |
+
+## Recursos criados
+
+- VPC, sub-redes, Cloud Router e Cloud NAT.
+- Peering de Service Networking para o Cloud SQL.
+- Cloud SQL (PostgreSQL 15, IP privado, backups com PITR), com o usuário administrador `autogarage_admin`.
+- Artifact Registry (Docker).
+- Cluster GKE regional, com nós privados e node pool com autoescala até 3 nós.
+- IP estático global e certificado gerenciado para o Gateway, e a política do Cloud Armor (`autogarage-api-rate-limit`).
 
 ## Quando usar
 
-- **Bootstrap inicial:** `apply` para criar toda infraestrutura (VPC, GKE, Artifact Registry, Cloud SQL, etc.)
-- **Zerar ambiente:** `destroy` para remover tudo (cuidado com dados!)
-- **Recriação do cluster:** Não há mais add-ons a instalar. O deploy do app é feito pelo `release.yml`.
+- **Criar o ambiente:** `apply`, seguido do `db.yml` (`apply`) e do release da API.
+- **Destruir o ambiente:** `db.yml` (`destroy`) e depois `infra.yml` (`destroy`). Depois de cada um, confira com `gcloud` que não sobrou recurso com custo.
 
 ## Pontos Importantes
 
-- **Manual:** Não roda automaticamente. Evita custos acidentais.
-- **Estado Terraform:** Deve utilizar backend remoto (geralmente GCS) para controle compartilhado.
-- **Idempotente:** `terraform plan/apply` garantem configuração desejada.
-- **Segredos:** o Terraform não cria mais nenhum secret no GCP Secret Manager. A senha do banco vem do secret `DB_PASSWORD` do GitHub, e a pipeline de release a grava no Secret do Kubernetes.
-- **Aprovação segura:** `cancel-in-progress: false` garante operação completa. 
+- **Manual:** não roda automaticamente. Evita custos acidentais.
+- **Estado Terraform:** remoto, no bucket GCS, com um prefixo por repositório (`terraform/infra` e `terraform/db`).
+- **Idempotente:** `terraform plan` e `apply` garantem a configuração desejada.
+- **Segredos:** o workflow de infra não cria segredos no Secret Manager. Os segredos do banco (senhas dos usuários `autogarage_app` e `autogarage_readonly`) são criados pelo repositório `oficina-mecanica-db`. A API lê a senha do usuário da aplicação no release, com `gcloud secrets versions access`.
+- **Aprovação segura:** `cancel-in-progress: false` garante que a operação termine por completo.

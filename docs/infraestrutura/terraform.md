@@ -1,15 +1,15 @@
 # Terraform - infraestrutura na GCP
 
-Os arquivos ficam em `infra/` e provisionam a infraestrutura de rede, o banco de dados, o cluster Kubernetes (GKE) e o registro de imagens (Artifact Registry). O estado é guardado remotamente, em um bucket do Cloud Storage.
+Os arquivos ficam no repositório `oficina-mecanica-infra` e provisionam a infraestrutura de rede, o banco de dados, o cluster Kubernetes (GKE), o registro de imagens (Artifact Registry), o Gateway e o Cloud Armor. O estado é guardado remotamente, em um bucket do Cloud Storage, com um prefixo por repositório.
 
-A pipeline `infra.yml` roda o Terraform de forma manual (`workflow_dispatch`), com as ações `apply` e `destroy`. Este documento explica também como rodar o mesmo processo à mão.
+A pipeline `infra.yml`, do repositório de infraestrutura, roda o Terraform de forma manual (`workflow_dispatch`), com as ações `apply` e `destroy`. Este documento explica também como rodar o mesmo processo à mão.
 
 ## Arquivos
 
 | Arquivo | Conteúdo |
 |---|---|
 | `providers.tf` | Provider `hashicorp/google` na versão `8.6.0` e o projeto e a região padrão |
-| `backend.tf` | Estado remoto no bucket `autogarage-tfstate-production`, prefixo `terraform/state` |
+| `backend.tf` | Estado remoto no bucket `autogarage-tfstate-production`, prefixo `terraform/infra` |
 | `variables.tf` | Variáveis de entrada (projeto, região, senha do banco e proteção contra exclusão) |
 | `main.tf` | Recursos da infraestrutura |
 | `outputs.tf` | Valores exibidos ao final do `apply` |
