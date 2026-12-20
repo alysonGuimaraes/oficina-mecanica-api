@@ -4,6 +4,19 @@ API para gestão de uma oficina mecânica: clientes, veículos, serviços, peça
 
 Esta fase evolui a aplicação para uma arquitetura containerizada, implantada em Kubernetes (GKE), com infraestrutura provisionada por Terraform e entrega automatizada por GitHub Actions.
 
+## Repositórios do projeto
+
+O projeto é dividido em quatro repositórios:
+
+| Repositório | Conteúdo |
+|---|---|
+| [oficina-mecanica-api](https://github.com/alysonGuimaraes/oficina-mecanica-api) | Código da API, Dockerfile da aplicação e manifestos Kubernetes da aplicação (`k8s/`) |
+| [oficina-mecanica-infra](https://github.com/alysonGuimaraes/oficina-mecanica-infra) | Terraform da rede, do GKE, do Artifact Registry, do Cloud SQL, do Gateway e do Cloud Armor |
+| [oficina-mecanica-db](https://github.com/alysonGuimaraes/oficina-mecanica-db) | Migrations em SQL, seeds, usuários do banco e imagem PostgreSQL local para testes |
+| [oficina-mecanica-serverless](https://github.com/alysonGuimaraes/oficina-mecanica-serverless) | Funções serverless: autenticação de cliente por CPF e notificações, previstas para a fase 4 |
+
+A infraestrutura e o banco não ficam mais nesta API: `infra/` e as migrations em C# foram removidos, e o schema é aplicado pelo repositório de banco.
+
 ## Arquitetura de código
 
 O código segue **Domain-Driven Design** com **Clean Architecture**: o domínio não depende de nenhum framework, as regras ficam nos casos de uso, e a infraestrutura implementa as interfaces definidas pelo domínio.
@@ -54,10 +67,10 @@ tests/                                   # testes unitários (Domain e Applicati
 flowchart LR
     Cliente[Cliente / Postman] -->|HTTP| LB[Service LoadBalancer :80]
     Func[Funcionários] -->|HTTP + JWT| LB
-    LB --> Pods[Deployment autogarage-api<br/>1 a 2 réplicas via HPA]
+    LB --> Pods[Deployment autogarage-api<br/>1 a 3 réplicas via HPA]
     Pods -->|IP privado, VPC| SQL[(Cloud SQL<br/>PostgreSQL 15)]
     CM[ConfigMap<br/>valores não sensíveis] -.-> Pods
-    SEC[Secret<br/>conexão, chave JWT, pepper, admin, API key do Brevo] -.-> Pods
+    SEC[Secret<br/>conexão, chave JWT, pepper, API key do Brevo] -.-> Pods
 
     subgraph GCP
         subgraph VPC
@@ -74,30 +87,36 @@ flowchart LR
     GH -->|terraform| GCP
 ```
 
-### Infraestrutura provisionada (Terraform, pasta `infra/`)
+### Infraestrutura provisionada (Terraform, repositório `oficina-mecanica-infra`)
 
 | Recurso | Função |
 |---|---|
 | VPC, sub-rede pública e privada, Cloud Router e Cloud NAT | Rede isolada, com saída para a internet pelos nós privados |
 | Conexão de peering (Service Networking) | Acesso privado ao Cloud SQL |
-| Cloud SQL (PostgreSQL 15, IP privado) | Banco de dados da aplicação |
+| Cloud SQL (PostgreSQL 15, IP privado, backups com PITR) | Banco de dados da aplicação |
 | Artifact Registry (Docker) | Armazenamento das imagens |
-| GKE (cluster com nós privados e node pool com autoescala) | Execução da aplicação |
+| GKE (cluster com nós privados, node pool com autoescala até 3 nós) | Execução da aplicação |
+| Gateway API (IP estático e certificado gerenciado) | Entrada HTTPS da aplicação |
+| Cloud Armor (`autogarage-api-rate-limit`) | Limite de 10 requisições por minuto por IP |
 
-O estado do Terraform fica em um bucket GCS. A documentação detalhada está em [docs/ci-cd/infra-workflow.md](docs/ci-cd/infra-workflow.md).
+O estado do Terraform fica em um bucket GCS, com um prefixo por repositório. A documentação detalhada está em [docs/ci-cd/infra-workflow.md](docs/ci-cd/infra-workflow.md).
 
 ### Kubernetes (pasta `k8s/`)
 
 - **Deployment** `autogarage-api-deployment`: porta 8080, probes de readiness e liveness em `/health`, execução sem root e com sistema de arquivos somente leitura.
-- **Service** `autogarage-api-service` do tipo LoadBalancer, porta 80 para 8080.
-- **HPA** `autogarage-api-hpa`: de 1 a 2 réplicas, escalando por CPU e memória (80%).
-- **ConfigMap** `autogarage-api-config` com valores não sensíveis, e **Secret** `autogarage-api-secrets` com a conexão com o banco, a chave JWT, o pepper das senhas e as credenciais do primeiro administrador e a API key do Brevo (envio de e-mails). Ambos são gerados pelo pipeline de release, e nenhum deles é commitado.
+- **Service** `autogarage-api-service` do tipo LoadBalancer, porta 80 para 8080. A exposição pelo Gateway (`HTTPRoute`) entra na fase 4.
+- **HPA** `autogarage-api-hpa`: de 1 a 3 réplicas, escalando por CPU e memória (80%).
+- **PodDisruptionBudget** `autogarage-api-pdb`: no máximo 1 pod indisponível por vez, para que a drenagem de nós não derrube todas as réplicas.
+- **ConfigMap** `autogarage-api-config` com valores não sensíveis, e **Secret** `autogarage-api-secrets` com a conexão com o banco (usuário da aplicação, com a senha lida do Secret Manager), a chave JWT, o pepper das senhas e a API key do Brevo (envio de e-mails). Ambos são gerados pelo pipeline de release, e nenhum deles é commitado.
 
 ### Fluxo de deploy
 
-1. **Infraestrutura** (`infra.yml`, manual): `terraform apply` cria os recursos da tabela acima.
-2. **CI** (`ci.yml`, em push para `main` e em pull requests): formatação, build, testes e análise do SonarCloud.
-3. **Release** (`release.yml`, ao criar uma tag `v*`): verifica se a imagem já existe, faz build e testes, publica a imagem no Artifact Registry, gera o ConfigMap e o Secret a partir dos secrets do GitHub e aplica os manifestos no GKE. O job de deploy exige aprovação no ambiente `production`.
+1. **Infraestrutura** (repositório `oficina-mecanica-infra`, `infra.yml`, manual): `apply` cria os recursos da tabela acima.
+2. **Banco** (repositório `oficina-mecanica-db`, `db.yml`, manual): `apply` cria o banco, os usuários, as senhas no Secret Manager e aplica o schema. Deve rodar antes do release.
+3. **CI** (`ci.yml`, em push para `main` e em pull requests): formatação, build, testes e análise do SonarCloud.
+4. **Release** (`release.yml`, ao criar uma tag `v*`): verifica se a imagem já existe, faz build e testes, publica a imagem no Artifact Registry, gera o ConfigMap e o Secret, lendo a senha do usuário da aplicação no Secret Manager, e aplica os manifestos no GKE. O job de deploy exige aprovação no ambiente `production`.
+
+Na destruição do ambiente de estudo, o banco é destruído antes da infraestrutura.
 
 Detalhes em [docs/ci-cd](docs/ci-cd/README.md).
 
@@ -111,6 +130,10 @@ O `docker-compose.yml` sobe um ambiente de testes efêmero, com PostgreSQL e a A
 docker compose up --build -d
 curl http://localhost:7169/health
 ```
+
+- **Banco:** a imagem do PostgreSQL é construída a partir do repositório `oficina-mecanica-db` (pela URL do GitHub, branch `main`). Na primeira inicialização, ela aplica o schema e os dados de teste. A API não cria o schema.
+- **Outra branch ou cópia local do banco:** defina `DB_REPO_CONTEXT`, por exemplo `DB_REPO_CONTEXT=https://github.com/alysonGuimaraes/oficina-mecanica-db.git#feat/local-seed-initdb` ou `DB_REPO_CONTEXT=../oficina-mecanica-db`.
+- **Login:** o administrador de teste é `admin@autogarage.local`. As credenciais de teste ficam no `docker-compose.yml`, no serviço `db`.
 
 A API fica em `http://localhost:7169`, e a documentação interativa (Scalar) em `http://localhost:7169/scalar`. Os dados ficam em `tmpfs` e somem com `docker compose down`. O ambiente já vem com clientes, veículos, ordens de serviço e funcionários de teste.
 
