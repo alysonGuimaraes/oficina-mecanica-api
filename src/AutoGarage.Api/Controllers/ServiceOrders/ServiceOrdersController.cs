@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using AutoGarage.Api.Authentication;
 using AutoGarage.Application.Commands.ServiceOrders;
 using AutoGarage.Application.UseCases.ServiceOrders.AddServiceToServiceOrder;
 using AutoGarage.Application.UseCases.ServiceOrders.AddMaterialToServiceOrder;
@@ -23,6 +25,7 @@ namespace AutoGarage.Api.Controllers.ServiceOrders;
 [Route("api/service-orders")]
 public class ServiceOrdersController : ControllerBase
 {
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPost]
     [ProducesResponseType(typeof(ServiceOrderResponse), StatusCodes.Status201Created)]
     public async Task<ActionResult> Create(
@@ -61,6 +64,7 @@ public class ServiceOrdersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Mechanic)]
     [HttpPost("{id}/diagnosis")]
     [ProducesResponseType(typeof(ServiceOrderResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceOrderResponse>> Diagnosis(
@@ -75,6 +79,7 @@ public class ServiceOrdersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPost("{id}/delivery")]
     [ProducesResponseType(typeof(ServiceOrderResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceOrderResponse>> Delivery(
@@ -89,6 +94,7 @@ public class ServiceOrdersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Mechanic)]
     [HttpPost("{id}/services")]
     [ProducesResponseType(typeof(ServiceOrderServiceItemResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceOrderServiceItemResponse>> AddService(
@@ -104,6 +110,7 @@ public class ServiceOrdersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Mechanic)]
     [HttpPost("{id}/remove-service")]
     [ProducesResponseType(typeof(ServiceOrderServiceItemResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceOrderServiceItemResponse>> RemoveService(
@@ -119,6 +126,7 @@ public class ServiceOrdersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Mechanic)]
     [HttpPost("{id}/materials")]
     [ProducesResponseType(typeof(ServiceOrderMaterialItemResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceOrderMaterialItemResponse>> AddMaterial(
@@ -134,6 +142,7 @@ public class ServiceOrdersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Mechanic)]
     [HttpPost("{id}/remove-material")]
     [ProducesResponseType(typeof(ServiceOrderMaterialItemResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceOrderMaterialItemResponse>> RemoveMaterial(
@@ -149,6 +158,7 @@ public class ServiceOrdersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Mechanic)]
     [HttpPost("{id}/budget")]
     [ProducesResponseType(typeof(ServiceOrderResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceOrderResponse>> Budget(
@@ -163,6 +173,7 @@ public class ServiceOrdersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Mechanic)]
     [HttpPost("{id}/in-execution")]
     [ProducesResponseType(typeof(ServiceOrderResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceOrderResponse>> InExecution(
@@ -177,6 +188,7 @@ public class ServiceOrdersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Mechanic)]
     [HttpPost("{id}/completion")]
     [ProducesResponseType(typeof(ServiceOrderResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceOrderResponse>> Completion(
@@ -192,6 +204,7 @@ public class ServiceOrdersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPost("{id}/cancellation")]
     [ProducesResponseType(typeof(ServiceOrderResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceOrderResponse>> Cancellation(

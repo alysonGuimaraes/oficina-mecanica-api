@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using AutoGarage.Api.Authentication;
 using AutoGarage.Application.Commands.Services;
 using AutoGarage.Application.UseCases.Services.CreateService;
 using AutoGarage.Application.UseCases.Services.GetServiceById;
@@ -22,6 +24,7 @@ public class ServicesController : ControllerBase
         _mapper = mapper;
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPost]
     [ProducesResponseType(typeof(ServiceResponse), StatusCodes.Status201Created)]
     public async Task<ActionResult> Create(
@@ -60,6 +63,7 @@ public class ServicesController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(ServiceResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceResponse>> Update(
@@ -75,6 +79,7 @@ public class ServicesController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPatch("{id}/status")]
     [ProducesResponseType(typeof(ServiceResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceResponse>> UpdateStatus(

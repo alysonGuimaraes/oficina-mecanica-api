@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using AutoGarage.Api.Authentication;
 using AutoGarage.Application.Commands.Customers;
 using AutoGarage.Application.UseCases.Customers.CreateCustomer;
 using AutoGarage.Application.UseCases.Customers.GetCustomerByDocument;
@@ -23,6 +25,7 @@ public class CustomersController : ControllerBase
         _mapper = mapper;
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPost]
     [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status201Created)]
     public async Task<ActionResult> Create(
@@ -73,6 +76,7 @@ public class CustomersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<CustomerResponse>> Update(
@@ -88,6 +92,7 @@ public class CustomersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPatch("{id}/status")]
     [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<CustomerResponse>> UpdateStatus(

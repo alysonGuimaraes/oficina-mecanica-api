@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using AutoGarage.Api.Authentication;
 using AutoGarage.Application.Commands.Materials;
 using AutoGarage.Application.UseCases.Materials.CreateMaterial;
 using AutoGarage.Application.UseCases.Materials.GetMaterialById;
@@ -26,6 +28,7 @@ public class MaterialsController : ControllerBase
         _mapper = mapper;
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPost]
     [ProducesResponseType(typeof(MaterialResponse), StatusCodes.Status201Created)]
     public async Task<ActionResult> Create(
@@ -76,6 +79,7 @@ public class MaterialsController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(MaterialResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<MaterialResponse>> Update(
@@ -91,6 +95,7 @@ public class MaterialsController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPatch("{id}/status")]
     [ProducesResponseType(typeof(MaterialResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<MaterialResponse>> UpdateStatus(
@@ -106,6 +111,7 @@ public class MaterialsController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Mechanic)]
     [HttpPost("{id}/stock-entry")]
     [ProducesResponseType(typeof(MaterialResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<MaterialResponse>> StockEntry(
@@ -121,6 +127,7 @@ public class MaterialsController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Mechanic)]
     [HttpPost("{id}/stock-out")]
     [ProducesResponseType(typeof(MaterialResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<MaterialResponse>> StockOut(

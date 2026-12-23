@@ -189,7 +189,8 @@ jobs:
       - name: Write runtime config
         env:
           RUNTIME_CONFIG: ${{ secrets.RUNTIME_CONFIG }}
-          JWT_KEY: ${{ secrets.JWT_KEY }}
+          EMPLOYEE_TOKEN_ISSUER: ${{ vars.EMPLOYEE_TOKEN_ISSUER }}
+          CUSTOMER_TOKEN_ISSUER: ${{ vars.CUSTOMER_TOKEN_ISSUER }}
           PASSWORD_ADDITIONAL_KEY: ${{ secrets.PASSWORD_ADDITIONAL_KEY }}
           JWT_EXPIRES_IN_MINUTES: ${{ vars.JWT_EXPIRES_IN_MINUTES }}
           GCP_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
@@ -198,8 +199,8 @@ jobs:
           EMAIL_SENDER_FROM_EMAIL: ${{ vars.EMAIL_SENDER_FROM_EMAIL }}
         run: |
           # Only the keys this step writes are reserved here; the others may come from RUNTIME_CONFIG.
-          if printf '%s\n' "$RUNTIME_CONFIG" | grep -q '^ConnectionStrings__\|^Settings__Jwt__Key=\|^Settings__Jwt__ExpiresInMinutes=\|^Settings__Password__\|^Settings__BootstrapAdmin__\|^Settings__TestData__\|^Settings__Brevo__'; then
-            echo "::error::Remove ConnectionStrings__*, Settings__Jwt__Key, Settings__Jwt__ExpiresInMinutes, Settings__Password__*, Settings__BootstrapAdmin__*, Settings__TestData__* and Settings__Brevo__* from RUNTIME_CONFIG; the pipeline builds them and test data must never run in production."
+          if printf '%s\n' "$RUNTIME_CONFIG" | grep -q '^ConnectionStrings__\|^Settings__Auth__\|^Settings__Password__\|^Settings__BootstrapAdmin__\|^Settings__TestData__\|^Settings__Brevo__'; then
+            echo "::error::Remove ConnectionStrings__*, Settings__Auth__*, Settings__Password__*, Settings__BootstrapAdmin__*, Settings__TestData__* and Settings__Brevo__* from RUNTIME_CONFIG; the pipeline builds them and test data must never run in production."
             exit 1
           fi
           if ! [[ "$JWT_EXPIRES_IN_MINUTES" =~ ^[1-9][0-9]*$ ]]; then
@@ -216,8 +217,18 @@ jobs:
             echo "::error::With BREVO_ENABLED=true, the EMAIL_SENDER_API_KEY secret and the EMAIL_SENDER_FROM_EMAIL variable must be set."
             exit 1
           fi
-          if [ -z "$JWT_KEY" ]; then
-            echo "::error::The JWT_KEY secret is empty or missing."
+          # The JWT signing keys come from Secret Manager (created by oficina-mecanica-infra). The functions read the
+          # same versions: auth_employee signs with the employee key and auth_customer with the customer key.
+          JWT_KEY=$(gcloud secrets versions access latest --secret=autogarage-jwt-employee-key --project="$GCP_PROJECT")
+          CUSTOMER_JWT_KEY=$(gcloud secrets versions access latest --secret=autogarage-jwt-customer-key --project="$GCP_PROJECT")
+          if [ -z "$JWT_KEY" ] || [ -z "$CUSTOMER_JWT_KEY" ]; then
+            echo "::error::Could not read the JWT keys from Secret Manager. Run oficina-mecanica-infra first."
+            exit 1
+          fi
+          # The issuer is the URL of the function that issues each kind of token. It must equal the function's own
+          # EMPLOYEE_TOKEN_ISSUER / CUSTOMER_TOKEN_ISSUER, or the API refuses every token of that kind.
+          if [ -z "$EMPLOYEE_TOKEN_ISSUER" ] || [ -z "$CUSTOMER_TOKEN_ISSUER" ]; then
+            echo "::error::The EMPLOYEE_TOKEN_ISSUER and CUSTOMER_TOKEN_ISSUER variables must be set."
             exit 1
           fi
           # Without this key the password hash silently loses its pepper (the app does not fail), so it is mandatory.
@@ -235,7 +246,9 @@ jobs:
           # Non-sensitive values go to the ConfigMap (runtime-config.env).
           {
             printf '%s\n' "$RUNTIME_CONFIG"
-            echo "Settings__Jwt__ExpiresInMinutes=$JWT_EXPIRES_IN_MINUTES"
+            echo "Settings__Auth__ExpiresInMinutes=$JWT_EXPIRES_IN_MINUTES"
+            echo "Settings__Auth__EmployeeIssuer=$EMPLOYEE_TOKEN_ISSUER"
+            echo "Settings__Auth__CustomerIssuer=$CUSTOMER_TOKEN_ISSUER"
             echo "Settings__Brevo__Enabled=$BREVO_ENABLED_VALUE"
             echo "Settings__Brevo__FromEmail=$EMAIL_SENDER_FROM_EMAIL"
             echo "Settings__Brevo__FromName=AutoGarage"
@@ -245,7 +258,8 @@ jobs:
           # user's password, JWT signing key, password pepper and the Brevo API key.
           {
             echo "ConnectionStrings__DefaultConnection=Host=$DB_HOST;Port=5432;Database=autogarage;Username=autogarage_app;Password=$DB_APP_PASSWORD"
-            echo "Settings__Jwt__Key=$JWT_KEY"
+            echo "Settings__Auth__EmployeeKey=$JWT_KEY"
+            echo "Settings__Auth__CustomerKey=$CUSTOMER_JWT_KEY"
             echo "Settings__Password__AdditionalKey=$PASSWORD_ADDITIONAL_KEY"
             echo "Settings__Brevo__ApiKey=$EMAIL_SENDER_API_KEY"
           } > "$OVERLAY/secret.env"
