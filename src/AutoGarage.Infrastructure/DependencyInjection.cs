@@ -39,19 +39,12 @@ public static class DependencyInjection
 
     private static void AddAuthentication(IServiceCollection services, IConfiguration configuration)
     {
-        var section = configuration.GetSection("Settings:Jwt");
-
-        var settings = new JwtSettings
-        {
-            Key = section["Key"] ?? string.Empty,
-            Issuer = section["Issuer"] ?? string.Empty,
-            Audience = section["Audience"] ?? string.Empty,
-            ExpiresInMinutes = int.Parse(section["ExpiresInMinutes"] ?? "60")
-        };
+        var auth = configuration.GetSection("Settings:Auth").Get<AuthSettings>() ?? new AuthSettings();
+        var settings = auth.ForEmployees();
 
         if (string.IsNullOrWhiteSpace(settings.Key))
         {
-            throw new InvalidOperationException("Settings:Jwt:Key must be configured.");
+            throw new InvalidOperationException("Settings:Auth:EmployeeKey must be configured.");
         }
 
         services.AddSingleton<IAccessTokenGenerator>(new JwtAccessTokenGenerator(settings));

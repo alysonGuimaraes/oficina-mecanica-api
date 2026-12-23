@@ -65,16 +65,16 @@ public class JwtAccessTokenGeneratorTests
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test;Username=postgres;Password=x",
-                ["Settings:Jwt:Issuer"] = Issuer,
-                ["Settings:Jwt:Audience"] = Audience,
-                ["Settings:Jwt:ExpiresInMinutes"] = "60"
+                ["Settings:Auth:Issuer"] = Issuer,
+                ["Settings:Auth:EmployeeAudience"] = Audience,
+                ["Settings:Auth:ExpiresInMinutes"] = "60"
             })
             .Build();
 
         var exception = Should.Throw<InvalidOperationException>(
             () => new ServiceCollection().AddInfrastructure(configuration));
 
-        exception.Message.ShouldBe("Settings:Jwt:Key must be configured.");
+        exception.Message.ShouldBe("Settings:Auth:EmployeeKey must be configured.");
     }
 
     private static JwtAccessTokenGenerator CreateGenerator() =>

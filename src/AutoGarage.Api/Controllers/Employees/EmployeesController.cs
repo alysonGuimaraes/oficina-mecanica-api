@@ -1,4 +1,6 @@
-﻿using AutoGarage.Application.Commands.Employees;
+﻿using Microsoft.AspNetCore.Authorization;
+using AutoGarage.Api.Authentication;
+using AutoGarage.Application.Commands.Employees;
 using AutoGarage.Application.UseCases.Employees.CreateEmployee;
 using AutoGarage.Application.UseCases.Employees.GetEmployeeById;
 using AutoGarage.Application.UseCases.Employees.ListEmployees;
@@ -22,6 +24,7 @@ public class EmployeesController : ControllerBase
         _mapper = mapper;
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPost]
     [ProducesResponseType(typeof(EmployeeResponse), StatusCodes.Status201Created)]
     public async Task<ActionResult> Create(
@@ -59,6 +62,7 @@ public class EmployeesController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(EmployeeResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<EmployeeResponse>> Update(
@@ -74,6 +78,7 @@ public class EmployeesController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPatch("{id}/status")]
     [ProducesResponseType(typeof(EmployeeResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<EmployeeResponse>> UpdateStatus(

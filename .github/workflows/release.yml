@@ -198,8 +198,8 @@ jobs:
           EMAIL_SENDER_FROM_EMAIL: ${{ vars.EMAIL_SENDER_FROM_EMAIL }}
         run: |
           # Only the keys this step writes are reserved here; the others may come from RUNTIME_CONFIG.
-          if printf '%s\n' "$RUNTIME_CONFIG" | grep -q '^ConnectionStrings__\|^Settings__Jwt__Key=\|^Settings__Jwt__ExpiresInMinutes=\|^Settings__Password__\|^Settings__BootstrapAdmin__\|^Settings__TestData__\|^Settings__Brevo__'; then
-            echo "::error::Remove ConnectionStrings__*, Settings__Jwt__Key, Settings__Jwt__ExpiresInMinutes, Settings__Password__*, Settings__BootstrapAdmin__*, Settings__TestData__* and Settings__Brevo__* from RUNTIME_CONFIG; the pipeline builds them and test data must never run in production."
+          if printf '%s\n' "$RUNTIME_CONFIG" | grep -q '^ConnectionStrings__\|^Settings__Auth__EmployeeKey=\|^Settings__Auth__ExpiresInMinutes=\|^Settings__Password__\|^Settings__BootstrapAdmin__\|^Settings__TestData__\|^Settings__Brevo__'; then
+            echo "::error::Remove ConnectionStrings__*, Settings__Auth__EmployeeKey, Settings__Auth__ExpiresInMinutes, Settings__Password__*, Settings__BootstrapAdmin__*, Settings__TestData__* and Settings__Brevo__* from RUNTIME_CONFIG; the pipeline builds them and test data must never run in production."
             exit 1
           fi
           if ! [[ "$JWT_EXPIRES_IN_MINUTES" =~ ^[1-9][0-9]*$ ]]; then
@@ -235,7 +235,7 @@ jobs:
           # Non-sensitive values go to the ConfigMap (runtime-config.env).
           {
             printf '%s\n' "$RUNTIME_CONFIG"
-            echo "Settings__Jwt__ExpiresInMinutes=$JWT_EXPIRES_IN_MINUTES"
+            echo "Settings__Auth__ExpiresInMinutes=$JWT_EXPIRES_IN_MINUTES"
             echo "Settings__Brevo__Enabled=$BREVO_ENABLED_VALUE"
             echo "Settings__Brevo__FromEmail=$EMAIL_SENDER_FROM_EMAIL"
             echo "Settings__Brevo__FromName=AutoGarage"
@@ -245,7 +245,7 @@ jobs:
           # user's password, JWT signing key, password pepper and the Brevo API key.
           {
             echo "ConnectionStrings__DefaultConnection=Host=$DB_HOST;Port=5432;Database=autogarage;Username=autogarage_app;Password=$DB_APP_PASSWORD"
-            echo "Settings__Jwt__Key=$JWT_KEY"
+            echo "Settings__Auth__EmployeeKey=$JWT_KEY"
             echo "Settings__Password__AdditionalKey=$PASSWORD_ADDITIONAL_KEY"
             echo "Settings__Brevo__ApiKey=$EMAIL_SENDER_API_KEY"
           } > "$OVERLAY/secret.env"

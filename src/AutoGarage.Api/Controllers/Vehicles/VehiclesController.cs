@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using AutoGarage.Api.Authentication;
 using AutoGarage.Application.Commands.Vehicles;
 using AutoGarage.Application.UseCases.Vehicles.CreateVehicle;
 using AutoGarage.Application.UseCases.Vehicles.GetVehicleById;
@@ -23,6 +25,7 @@ public class VehiclesController : ControllerBase
         _mapper = mapper;
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPost]
     [ProducesResponseType(typeof(VehicleResponse), StatusCodes.Status201Created)]
     public async Task<ActionResult> Create(
@@ -61,6 +64,7 @@ public class VehiclesController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(VehicleResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<VehicleResponse>> Update(
@@ -76,6 +80,7 @@ public class VehiclesController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPatch("{id}/owner")]
     [ProducesResponseType(typeof(VehicleResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<VehicleResponse>> TransferOwner(
@@ -91,6 +96,7 @@ public class VehiclesController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpPatch("{id}/status")]
     [ProducesResponseType(typeof(VehicleResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<VehicleResponse>> UpdateStatus(
