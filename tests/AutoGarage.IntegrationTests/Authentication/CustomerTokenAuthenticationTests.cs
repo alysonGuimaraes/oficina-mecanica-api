@@ -21,7 +21,8 @@ public class CustomerTokenAuthenticationTests
 {
     private const string EmployeeKey = "employee-test-jwt-key-with-enough-length-0123456789";
     private const string CustomerKey = "customer-test-jwt-key-with-enough-length-0123456789";
-    private const string Issuer = "autogarage";
+    private const string EmployeeIssuer = "autogarage";
+    private const string CustomerIssuer = "https://auth-customer.example/auth_customer";
     private const string EmployeeAudience = "autogarage-api";
     private const string CustomerAudience = "autogarage-customer";
 
@@ -29,7 +30,7 @@ public class CustomerTokenAuthenticationTests
     public async Task CustomerToken_IsAccepted_ByCustomerScheme()
     {
         var provider = BuildProvider(CustomerKey);
-        var token = CustomerToken(CustomerKey, Issuer, CustomerAudience);
+        var token = CustomerToken(CustomerKey, CustomerIssuer, CustomerAudience);
 
         var result = await Authenticate(provider, token, JwtAuthenticationSetup.CustomerScheme);
 
@@ -42,7 +43,7 @@ public class CustomerTokenAuthenticationTests
     public async Task CustomerToken_IsRefused_ByDefaultEmployeeScheme()
     {
         var provider = BuildProvider(CustomerKey);
-        var token = CustomerToken(CustomerKey, Issuer, CustomerAudience);
+        var token = CustomerToken(CustomerKey, CustomerIssuer, CustomerAudience);
 
         var result = await Authenticate(provider, token, JwtAuthenticationSetup.EmployeeScheme);
 
@@ -75,7 +76,7 @@ public class CustomerTokenAuthenticationTests
     public async Task CustomerToken_SignedWithEmployeeKey_IsRefused()
     {
         var provider = BuildProvider(CustomerKey);
-        var token = CustomerToken(EmployeeKey, Issuer, CustomerAudience);
+        var token = CustomerToken(EmployeeKey, CustomerIssuer, CustomerAudience);
 
         var result = await Authenticate(provider, token, JwtAuthenticationSetup.CustomerScheme);
 
@@ -97,7 +98,7 @@ public class CustomerTokenAuthenticationTests
     public async Task CustomerToken_WithEmployeeAudience_IsRefused()
     {
         var provider = BuildProvider(CustomerKey);
-        var token = CustomerToken(CustomerKey, Issuer, EmployeeAudience);
+        var token = CustomerToken(CustomerKey, CustomerIssuer, EmployeeAudience);
 
         var result = await Authenticate(provider, token, JwtAuthenticationSetup.CustomerScheme);
 
@@ -108,7 +109,7 @@ public class CustomerTokenAuthenticationTests
     public async Task CustomerToken_IsRefused_WhenCustomerKeyIsNotConfigured()
     {
         var provider = BuildProvider(customerKey: null);
-        var token = CustomerToken(CustomerKey, Issuer, CustomerAudience);
+        var token = CustomerToken(CustomerKey, CustomerIssuer, CustomerAudience);
 
         var result = await Authenticate(provider, token, JwtAuthenticationSetup.CustomerScheme);
 
@@ -135,7 +136,8 @@ public class CustomerTokenAuthenticationTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Settings:Auth:Issuer"] = Issuer,
+                ["Settings:Auth:EmployeeIssuer"] = EmployeeIssuer,
+                ["Settings:Auth:CustomerIssuer"] = CustomerIssuer,
                 ["Settings:Auth:ExpiresInMinutes"] = "15",
                 ["Settings:Auth:EmployeeAudience"] = EmployeeAudience,
                 ["Settings:Auth:CustomerAudience"] = CustomerAudience,
@@ -165,7 +167,7 @@ public class CustomerTokenAuthenticationTests
         var settings = new JwtSettings
         {
             Key = EmployeeKey,
-            Issuer = Issuer,
+            Issuer = EmployeeIssuer,
             Audience = EmployeeAudience,
             ExpiresInMinutes = 15
         };

@@ -1,10 +1,12 @@
 namespace AutoGarage.Infrastructure.Authentication;
 
-// Settings:Auth. One issuer and one lifetime for both kinds of token. Each kind has its own audience and key,
-// and the pair (audience, key) is what separates them: a token is accepted only by the scheme that matches both.
+// Settings:Auth. Each kind of token has its own issuer (the URL of the function that issues it), audience and key.
+// The lifetime is shared. A token is accepted only by the scheme whose issuer, audience and key all match.
 public class AuthSettings
 {
-    public string Issuer { get; set; } = string.Empty;
+    public string EmployeeIssuer { get; set; } = string.Empty;
+
+    public string CustomerIssuer { get; set; } = string.Empty;
 
     public int ExpiresInMinutes { get; set; } = 15;
 
@@ -19,7 +21,7 @@ public class AuthSettings
     public JwtSettings ForEmployees() => new()
     {
         Key = EmployeeKey,
-        Issuer = Issuer,
+        Issuer = EmployeeIssuer,
         Audience = EmployeeAudience,
         ExpiresInMinutes = ExpiresInMinutes
     };
@@ -27,7 +29,7 @@ public class AuthSettings
     public JwtSettings ForCustomers() => new()
     {
         Key = CustomerKey,
-        Issuer = Issuer,
+        Issuer = CustomerIssuer,
         Audience = CustomerAudience,
         ExpiresInMinutes = ExpiresInMinutes
     };

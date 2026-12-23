@@ -20,6 +20,8 @@ public class AuthController : ControllerBase
         _mapper = mapper;
     }
 
+    // Deprecated: employee login moves to the authentication function (auth_employee). This endpoint keeps
+    // working during the transition and is removed after the function is live and the clients have moved.
     [HttpPost("login")]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<LoginResponse>> Login(
@@ -27,6 +29,8 @@ public class AuthController : ControllerBase
         [FromServices] ILoginUseCase useCase,
         CancellationToken cancellationToken)
     {
+        Response.Headers["Deprecation"] = "true";
+
         var command = _mapper.Map<LoginCommand>(request);
 
         var result = await useCase.Handle(command, cancellationToken);

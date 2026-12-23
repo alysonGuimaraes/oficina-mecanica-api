@@ -65,7 +65,7 @@ public class JwtAccessTokenGeneratorTests
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test;Username=postgres;Password=x",
-                ["Settings:Auth:Issuer"] = Issuer,
+                ["Settings:Auth:EmployeeIssuer"] = Issuer,
                 ["Settings:Auth:EmployeeAudience"] = Audience,
                 ["Settings:Auth:ExpiresInMinutes"] = "60"
             })
