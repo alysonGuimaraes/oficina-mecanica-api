@@ -189,8 +189,6 @@ jobs:
       - name: Write runtime config
         env:
           RUNTIME_CONFIG: ${{ secrets.RUNTIME_CONFIG }}
-          JWT_KEY: ${{ secrets.JWT_KEY }}
-          CUSTOMER_JWT_KEY: ${{ secrets.CUSTOMER_JWT_KEY }}
           EMPLOYEE_TOKEN_ISSUER: ${{ vars.EMPLOYEE_TOKEN_ISSUER }}
           CUSTOMER_TOKEN_ISSUER: ${{ vars.CUSTOMER_TOKEN_ISSUER }}
           PASSWORD_ADDITIONAL_KEY: ${{ secrets.PASSWORD_ADDITIONAL_KEY }}
@@ -219,13 +217,12 @@ jobs:
             echo "::error::With BREVO_ENABLED=true, the EMAIL_SENDER_API_KEY secret and the EMAIL_SENDER_FROM_EMAIL variable must be set."
             exit 1
           fi
-          if [ -z "$JWT_KEY" ]; then
-            echo "::error::The JWT_KEY secret is empty or missing."
-            exit 1
-          fi
-          # Employee tokens are issued by auth_employee and validated here: this key must be the same one.
-          if [ -z "$CUSTOMER_JWT_KEY" ]; then
-            echo "::error::The CUSTOMER_JWT_KEY secret is empty or missing (the key that auth_customer signs customer tokens with)."
+          # The JWT signing keys come from Secret Manager (created by oficina-mecanica-infra). The functions read the
+          # same versions: auth_employee signs with the employee key and auth_customer with the customer key.
+          JWT_KEY=$(gcloud secrets versions access latest --secret=autogarage-jwt-employee-key --project="$GCP_PROJECT")
+          CUSTOMER_JWT_KEY=$(gcloud secrets versions access latest --secret=autogarage-jwt-customer-key --project="$GCP_PROJECT")
+          if [ -z "$JWT_KEY" ] || [ -z "$CUSTOMER_JWT_KEY" ]; then
+            echo "::error::Could not read the JWT keys from Secret Manager. Run oficina-mecanica-infra first."
             exit 1
           fi
           # The issuer is the URL of the function that issues each kind of token. It must equal the function's own

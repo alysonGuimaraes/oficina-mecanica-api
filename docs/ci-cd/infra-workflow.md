@@ -122,5 +122,5 @@ env:
 - **Manual:** não roda automaticamente. Evita custos acidentais.
 - **Estado Terraform:** remoto, no bucket GCS, com um prefixo por repositório (`terraform/infra` e `terraform/db`).
 - **Idempotente:** `terraform plan` e `apply` garantem a configuração desejada.
-- **Segredos:** o workflow de infra não cria segredos no Secret Manager. Os segredos do banco (senhas dos usuários `autogarage_app`, `autogarage_customer_auth` e `autogarage_employee_auth`) são criados pelo repositório `oficina-mecanica-db`. A API lê a senha do usuário da aplicação no release, com `gcloud secrets versions access`.
+- **Segredos:** o Terraform de infra cria as chaves JWT no Secret Manager (`autogarage-jwt-employee-key` e `autogarage-jwt-customer-key`) e dá à conta de serviço do pipeline o papel de leitura nelas. Os segredos do banco (senhas dos usuários `autogarage_app`, `autogarage_customer_auth` e `autogarage_employee_auth`) são criados pelo repositório `oficina-mecanica-db`. O release lê a senha do usuário da aplicação e as chaves JWT com `gcloud secrets versions access`.
 - **Aprovação segura:** `cancel-in-progress: false` garante que a operação termine por completo.
