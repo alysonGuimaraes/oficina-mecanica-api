@@ -190,8 +190,6 @@ jobs:
         env:
           RUNTIME_CONFIG: ${{ secrets.RUNTIME_CONFIG }}
           EMPLOYEE_TOKEN_ISSUER: ${{ vars.EMPLOYEE_TOKEN_ISSUER }}
-          CUSTOMER_TOKEN_ISSUER: ${{ vars.CUSTOMER_TOKEN_ISSUER }}
-          PASSWORD_ADDITIONAL_KEY: ${{ secrets.PASSWORD_ADDITIONAL_KEY }}
           JWT_EXPIRES_IN_MINUTES: ${{ vars.JWT_EXPIRES_IN_MINUTES }}
           GCP_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
           BREVO_ENABLED: ${{ vars.BREVO_ENABLED }}
@@ -225,15 +223,23 @@ jobs:
             echo "::error::Could not read the JWT keys from Secret Manager. Run oficina-mecanica-infra first."
             exit 1
           fi
-          # The issuer is the URL of the function that issues each kind of token. It must equal the function's own
-          # EMPLOYEE_TOKEN_ISSUER / CUSTOMER_TOKEN_ISSUER, or the API refuses every token of that kind.
-          if [ -z "$EMPLOYEE_TOKEN_ISSUER" ] || [ -z "$CUSTOMER_TOKEN_ISSUER" ]; then
-            echo "::error::The EMPLOYEE_TOKEN_ISSUER and CUSTOMER_TOKEN_ISSUER variables must be set."
+          # The customer issuer is the URL of the auth-customer function, read from the deployed function. The function
+          # is deployed with the same URL as CUSTOMER_TOKEN_ISSUER, so the API and the function cannot disagree.
+          CUSTOMER_TOKEN_ISSUER=$(gcloud functions describe auth-customer --gen2 --region="$REGION" --project="$GCP_PROJECT" --format='value(serviceConfig.uri)')
+          if [ -z "$CUSTOMER_TOKEN_ISSUER" ]; then
+            echo "::error::Could not read the URL of the auth-customer function. Deploy it in $REGION before the API release."
             exit 1
           fi
-          # Without this key the password hash silently loses its pepper (the app does not fail), so it is mandatory.
+          # The employee issuer stays a variable until the cutover: it is "autogarage" while the API still issues the login tokens.
+          if [ -z "$EMPLOYEE_TOKEN_ISSUER" ]; then
+            echo "::error::The EMPLOYEE_TOKEN_ISSUER variable must be set."
+            exit 1
+          fi
+          # The pepper comes from Secret Manager (created by oficina-mecanica-infra), the same value the database seed uses.
+          # Without it the password hash silently loses its pepper (the app does not fail), so it is mandatory.
+          PASSWORD_ADDITIONAL_KEY=$(gcloud secrets versions access latest --secret=autogarage-password-pepper --project="$GCP_PROJECT")
           if [ -z "$PASSWORD_ADDITIONAL_KEY" ]; then
-            echo "::error::The PASSWORD_ADDITIONAL_KEY secret is empty or missing."
+            echo "::error::Could not read the password pepper from Secret Manager. Run oficina-mecanica-infra first."
             exit 1
           fi
           # --project is explicit: the auth action does not set the gcloud default project.
