@@ -50,5 +50,7 @@ services:
       - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=autogarage;Username=postgres;Password=postgres
       # Outside a developer machine there are no user-secrets, so these keys must be provided explicitly.
       - Settings__Auth__EmployeeKey=compose-test-jwt-key-not-a-secret-0123456789
+      # Local only: keeps the API login available for the local test guide. Production leaves it off.
+      - Settings__Auth__ApiLoginEnabled=true
       - Settings__Password__AdditionalKey=compose-test-pepper
     restart: unless-stopped
