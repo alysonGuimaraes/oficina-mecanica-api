@@ -5,6 +5,7 @@ using AutoGarage.Communication.Responses.Auth;
 using MapsterMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 
 namespace AutoGarage.Api.Controllers.Auth;
 
@@ -14,10 +15,14 @@ namespace AutoGarage.Api.Controllers.Auth;
 public class AuthController : ControllerBase
 {
     private readonly IMapper _mapper;
+    private readonly bool _apiLoginEnabled;
 
-    public AuthController(IMapper mapper)
+    public AuthController(IMapper mapper, IConfiguration configuration)
     {
         _mapper = mapper;
+        // Off by default: the employee login lives in the auth_employee function. The code stays in place and
+        // can be turned back on with Settings:Auth:ApiLoginEnabled=true.
+        _apiLoginEnabled = configuration.GetValue<bool>("Settings:Auth:ApiLoginEnabled");
     }
 
     // Deprecated: employee login moves to the authentication function (auth_employee). This endpoint keeps
@@ -30,6 +35,15 @@ public class AuthController : ControllerBase
         CancellationToken cancellationToken)
     {
         Response.Headers["Deprecation"] = "true";
+
+        if (!_apiLoginEnabled)
+        {
+            return StatusCode(StatusCodes.Status410Gone, new
+            {
+                error = "login_moved",
+                detail = "Employee login moved to the authentication function (auth_employee)."
+            });
+        }
 
         var command = _mapper.Map<LoginCommand>(request);
 

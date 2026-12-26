@@ -42,8 +42,9 @@ docker compose logs -f api
 
 ## Autenticação
 
-Todas as rotas exigem um token JWT, exceto `POST /auth/login`, `GET /health`, `GET /public/service-orders` e `POST /public/service-orders/{id}/approval`.
+Todas as rotas exigem um token JWT, exceto `GET /health`, `GET /public/service-orders` e `POST /public/service-orders/{id}/approval`.
 
+- Em produção, o login de funcionário é feito pela função `auth_employee`, e `POST /auth/login` da API responde `410 Gone`. Localmente, o `docker compose` liga esse endpoint com `Settings__Auth__ApiLoginEnabled=true`, para os testes abaixo.
 - O token vem do login e vale **15 minutos**. Depois disso a API responde `401`, e é preciso fazer login de novo.
 - Envie o token no cabeçalho `Authorization: Bearer <token>`.
 - O funcionário que realiza a ação é o que está no token. Os requests de ordem de serviço **não** recebem `employeeId`: se o corpo trouxer esse campo, ele é ignorado.

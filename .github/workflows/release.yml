@@ -189,7 +189,6 @@ jobs:
       - name: Write runtime config
         env:
           RUNTIME_CONFIG: ${{ secrets.RUNTIME_CONFIG }}
-          EMPLOYEE_TOKEN_ISSUER: ${{ vars.EMPLOYEE_TOKEN_ISSUER }}
           JWT_EXPIRES_IN_MINUTES: ${{ vars.JWT_EXPIRES_IN_MINUTES }}
           GCP_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
           BREVO_ENABLED: ${{ vars.BREVO_ENABLED }}
@@ -230,9 +229,10 @@ jobs:
             echo "::error::Could not read the URL of the auth-customer function. Deploy it in $REGION before the API release."
             exit 1
           fi
-          # The employee issuer stays a variable until the cutover: it is "autogarage" while the API still issues the login tokens.
+          # The employee issuer is the URL of the auth-employee function, read the same way as the customer issuer.
+          EMPLOYEE_TOKEN_ISSUER=$(gcloud functions describe auth-employee --gen2 --region="$REGION" --project="$GCP_PROJECT" --format='value(serviceConfig.uri)')
           if [ -z "$EMPLOYEE_TOKEN_ISSUER" ]; then
-            echo "::error::The EMPLOYEE_TOKEN_ISSUER variable must be set."
+            echo "::error::Could not read the URL of the auth-employee function. Deploy it in $REGION before the API release."
             exit 1
           fi
           # The pepper comes from Secret Manager (created by oficina-mecanica-infra), the same value the database seed uses.
