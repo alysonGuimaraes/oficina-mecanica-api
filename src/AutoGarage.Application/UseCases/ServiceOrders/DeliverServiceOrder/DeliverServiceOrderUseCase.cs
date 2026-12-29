@@ -49,8 +49,8 @@ public class DeliverServiceOrderUseCase : IDeliverServiceOrderUseCase
 
         await _serviceOrderWriteOnlyRepository.Update(order, cancellationToken);
         await _serviceOrderStatusHistoryWriteOnlyRepository.Add(history, cancellationToken);
-        await _workUnit.Commit();
         await _notifier.NotifyAsync(order, history, cancellationToken);
+        await _workUnit.Commit();
 
         return _mapper.Map<ServiceOrderResponse>(order);
     }

@@ -1,4 +1,4 @@
-using AutoGarage.Application.Commands.ServiceOrders;
+﻿using AutoGarage.Application.Commands.ServiceOrders;
 using AutoGarage.Application.Services.ServiceOrders;
 using AutoGarage.Application.UseCases.ServiceOrders.CancelServiceOrder;
 using AutoGarage.CommonTestUtilities.Notifications;
@@ -52,6 +52,21 @@ public class CancelServiceOrderUseCaseTests
         sut.UnitWork.CommitCount.ShouldBe(1);
 
         sut.Notifier.Notified.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Handle_NotifierFails_ShouldNotCommit()
+    {
+        var employee = EmployeeBuilder.Build("ana@autogarage.com");
+        var order = ServiceOrderBuilder.InStatus(ServiceOrderStatus.IN_EXECUTION, employee.Id);
+        var material = StockedMaterial(7);
+        var sut = CreateSut(orders: [order], employees: [employee], materials: [material], rows: [Row(order, material, 3)]);
+
+        sut.Notifier.ThrowOnNotify = new InvalidOperationException("falha");
+
+        await Should.ThrowAsync<InvalidOperationException>(() => sut.UseCase.Handle(new CancelServiceOrderCommand(order.Id.ToString(), "  Cliente desistiu  ", employee.Id.ToString()), CancellationToken.None));
+
+        sut.UnitWork.CommitCount.ShouldBe(0);
     }
 
     [Fact]
@@ -203,7 +218,7 @@ public class CancelServiceOrderUseCaseTests
     }
 
     [Fact]
-    public async Task Handle_CommitFails_ShouldNotNotify()
+    public async Task Handle_CommitFails_ShouldPropagateAfterQueueingNotificationInSameUnit()
     {
         var employee = EmployeeBuilder.Build("ana@autogarage.com");
         var order = ServiceOrderBuilder.InStatus(ServiceOrderStatus.AWAITING_MATERIALS, employee.Id);
@@ -213,7 +228,8 @@ public class CancelServiceOrderUseCaseTests
         await Should.ThrowAsync<InvalidOperationException>(
             () => sut.UseCase.Handle(new CancelServiceOrderCommand(order.Id.ToString(), "Cliente desistiu", employee.Id.ToString()), CancellationToken.None));
 
-        sut.Notifier.Notified.ShouldBeEmpty();
+        // A notificação entra na mesma unidade de trabalho: o commit falho descarta a linha da outbox junto com o status.
+        sut.Notifier.Notified.Count.ShouldBe(1);
     }
 
     private static Material StockedMaterial(int stock)

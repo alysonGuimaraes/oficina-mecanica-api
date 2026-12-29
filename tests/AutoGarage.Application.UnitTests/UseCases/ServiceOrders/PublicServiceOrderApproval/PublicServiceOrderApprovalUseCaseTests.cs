@@ -1,4 +1,4 @@
-using AutoGarage.Application.Commands.ServiceOrders;
+﻿using AutoGarage.Application.Commands.ServiceOrders;
 using AutoGarage.Application.Services.ServiceOrders;
 using AutoGarage.Application.UseCases.ServiceOrders.PublicServiceOrderApproval;
 using AutoGarage.CommonTestUtilities.Notifications;
@@ -183,6 +183,19 @@ public class PublicServiceOrderApprovalUseCaseTests
 
         sut.Notifier.Notified.Count.ShouldBe(1);
         sut.Notifier.Notified[0].History.ToStatus.ShouldBe(ServiceOrderStatus.CANCELLED);
+    }
+
+    [Fact]
+    public async Task Handle_ExpiredApproval_NotifierFails_ShouldNotCommitAndPropagateNotifierError()
+    {
+        var order = AwaitingApproval();
+        var sut = CreateSut(order, [], [], nowAfterBudgetDays: 11);
+        sut.Notifier.ThrowOnNotify = new InvalidOperationException("falha");
+
+        await Should.ThrowAsync<InvalidOperationException>(
+            () => sut.UseCase.Handle(Approve(order, true), CancellationToken.None));
+
+        sut.UnitWork.CommitCount.ShouldBe(0);
     }
 
     private static ServiceOrderMaterial Row(ServiceOrder order, Material material, int quantity) =>

@@ -1,4 +1,5 @@
-﻿using AutoGarage.Domain.Entities;
+﻿using AutoGarage.Application.Outbox.Models;
+using AutoGarage.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace AutoGarage.Infrastructure.Persistence;
@@ -26,6 +27,8 @@ public class AppDbContext : DbContext
     public DbSet<ServiceOrderMaterial> ServiceOrderMaterials { get; set; }
 
     public DbSet<ServiceOrderStatusHistory> ServiceOrderStatusHistories { get; set; }
+
+    public DbSet<OutboxMessage> OutboxMessages { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

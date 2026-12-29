@@ -1,4 +1,4 @@
-using AutoGarage.Application.Commands.ServiceOrders;
+﻿using AutoGarage.Application.Commands.ServiceOrders;
 using AutoGarage.Application.UseCases.ServiceOrders.CreateServiceOrder;
 using AutoGarage.CommonTestUtilities.Notifications;
 using AutoGarage.CommonTestUtilities.Entities;
@@ -46,6 +46,21 @@ public class CreateServiceOrderUseCaseTests
         sut.UnitWork.CommitCount.ShouldBe(1);
 
         sut.Notifier.Notified.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Handle_NotifierFails_ShouldNotCommit()
+    {
+        var customer = CreateCustomer();
+        var vehicle = CreateVehicle(customer);
+        var employee = EmployeeBuilder.Build("ana@autogarage.com");
+        var sut = CreateSut(customers: [customer], vehicles: [vehicle], employees: [employee]);
+
+        sut.Notifier.ThrowOnNotify = new InvalidOperationException("falha");
+
+        await Should.ThrowAsync<InvalidOperationException>(() => sut.UseCase.Handle(ValidCommand(customer, vehicle, employee), CancellationToken.None));
+
+        sut.UnitWork.CommitCount.ShouldBe(0);
     }
 
     [Fact]

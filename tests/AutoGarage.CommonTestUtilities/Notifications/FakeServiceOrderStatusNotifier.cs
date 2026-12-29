@@ -10,8 +10,15 @@ public class FakeServiceOrderStatusNotifier : IServiceOrderStatusNotifier
 
     public IReadOnlyList<(ServiceOrder Order, ServiceOrderStatusHistory History)> Notified => _notified;
 
+    public Exception? ThrowOnNotify { get; set; }
+
     public Task NotifyAsync(ServiceOrder order, ServiceOrderStatusHistory history, CancellationToken cancellationToken)
     {
+        if (ThrowOnNotify is not null)
+        {
+            throw ThrowOnNotify;
+        }
+
         _notified.Add((order, history));
 
         return Task.CompletedTask;
