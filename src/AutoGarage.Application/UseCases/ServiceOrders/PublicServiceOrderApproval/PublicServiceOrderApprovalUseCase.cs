@@ -66,8 +66,8 @@ public class PublicServiceOrderApprovalUseCase : IPublicServiceOrderApprovalUseC
 
             await _serviceOrderWriteOnlyRepository.Update(order, cancellationToken);
             await _serviceOrderStatusHistoryWriteOnlyRepository.Add(cancelHistory, cancellationToken);
-            await _workUnit.Commit();
             await _notifier.NotifyAsync(order, cancelHistory, cancellationToken);
+            await _workUnit.Commit();
 
             throw new ServiceOrderApprovalExpiredException();
         }
@@ -78,8 +78,8 @@ public class PublicServiceOrderApprovalUseCase : IPublicServiceOrderApprovalUseC
 
             await _serviceOrderWriteOnlyRepository.Update(order, cancellationToken);
             await _serviceOrderStatusHistoryWriteOnlyRepository.Add(refuseHistory, cancellationToken);
-            await _workUnit.Commit();
             await _notifier.NotifyAsync(order, refuseHistory, cancellationToken);
+            await _workUnit.Commit();
 
             return new ServiceOrderApprovalResponse(RefusedMessage);
         }
@@ -97,8 +97,8 @@ public class PublicServiceOrderApprovalUseCase : IPublicServiceOrderApprovalUseC
 
         await _serviceOrderWriteOnlyRepository.Update(order, cancellationToken);
         await _serviceOrderStatusHistoryWriteOnlyRepository.Add(history, cancellationToken);
-        await _workUnit.Commit();
         await _notifier.NotifyAsync(order, history, cancellationToken);
+        await _workUnit.Commit();
 
         return new ServiceOrderApprovalResponse(ApprovedMessage);
     }
