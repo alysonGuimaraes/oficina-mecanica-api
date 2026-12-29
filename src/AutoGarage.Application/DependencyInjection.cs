@@ -74,6 +74,7 @@ public static class DependencyInjection
         AddMapsterConfig(services);
 
         AddServiceOrderApproval(services, configuration);
+        AddNotifications(services, configuration);
 
         return services;
     }
@@ -133,6 +134,14 @@ public static class DependencyInjection
         services.AddScoped<IListPublicServiceOrdersUseCase, ListPublicServiceOrdersUseCase>();
         services.AddScoped<IPublicServiceOrderApprovalUseCase, PublicServiceOrderApprovalUseCase>();
         services.AddScoped<IServiceOrderStatusNotifier, ServiceOrderStatusNotifier>();
+    }
+
+    // Ausente ou inválido vira desligado: o padrão é não enviar nada, e a ligação é uma decisão explícita.
+    private static void AddNotifications(IServiceCollection services, IConfiguration configuration)
+    {
+        var enabled = bool.TryParse(configuration["Settings:Notifications:Enabled"], out var value) && value;
+
+        services.AddSingleton(new NotificationSettings(enabled));
     }
 
     private static void AddServiceOrderApproval(IServiceCollection services, IConfiguration configuration)

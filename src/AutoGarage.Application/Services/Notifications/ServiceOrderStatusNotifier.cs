@@ -11,15 +11,18 @@ public class ServiceOrderStatusNotifier : IServiceOrderStatusNotifier
 {
     private readonly ICustomerReadOnlyRepository _customerReadOnlyRepository;
     private readonly IOutboxWriter _outboxWriter;
+    private readonly NotificationSettings _settings;
     private readonly ILogger<ServiceOrderStatusNotifier> _logger;
 
     public ServiceOrderStatusNotifier(
         ICustomerReadOnlyRepository customerReadOnlyRepository,
         IOutboxWriter outboxWriter,
+        NotificationSettings settings,
         ILogger<ServiceOrderStatusNotifier> logger)
     {
         _customerReadOnlyRepository = customerReadOnlyRepository;
         _outboxWriter = outboxWriter;
+        _settings = settings;
         _logger = logger;
     }
 
@@ -27,6 +30,11 @@ public class ServiceOrderStatusNotifier : IServiceOrderStatusNotifier
     // Exceções do IOutboxWriter propagam de propósito: sem a linha da outbox, o caso de uso não commita o status.
     public async Task NotifyAsync(ServiceOrder order, ServiceOrderStatusHistory history, CancellationToken cancellationToken)
     {
+        if (!_settings.Enabled)
+        {
+            return;
+        }
+
         var customer = await _customerReadOnlyRepository.GetById(order.CustomerId, cancellationToken);
 
         if (customer is null)
