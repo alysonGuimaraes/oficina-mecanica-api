@@ -1,4 +1,4 @@
-# Como testar a API
+﻿# Como testar a API
 
 Este guia mostra como subir um ambiente de testes completo (PostgreSQL + API) com Docker Compose e como usar a collection do Postman que fica nesta pasta.
 
@@ -42,7 +42,7 @@ docker compose logs -f api
 
 ## Autenticação
 
-Todas as rotas exigem um token JWT, exceto `GET /health`, `GET /public/service-orders` e `POST /public/service-orders/{id}/approval`.
+Todas as rotas exigem um token JWT, exceto `GET /health`. As rotas `/public/service-orders` exigem o token de **cliente** (emitido pela função `auth_customer`, pelo CPF), e não o de funcionário. Um cliente só vê e só aprova as próprias ordens; para as ordens de outro cliente a resposta é `404`.
 
 - Em produção, o login de funcionário é feito pela função `auth_employee`, e `POST /auth/login` da API responde `410 Gone`. Localmente, o `docker compose` liga esse endpoint com `Settings__Auth__ApiLoginEnabled=true`, para os testes abaixo.
 - O token vem do login e vale **15 minutos**. Depois disso a API responde `401`, e é preciso fazer login de novo.
@@ -96,8 +96,14 @@ curl -X POST http://localhost:7169/auth/login \
   -d '{"Email":"mecanico@autogarage.local","Password":"Teste@123"}'
 TOKEN="cole-o-token-aqui"
 
-# Consulta pública de um dos clientes de teste (CPF 529.982.247-25), sem token
-curl "http://localhost:7169/public/service-orders?document=52998224725"   # 1 ordem em RECEIVED
+# Token de cliente do cliente de teste Um (CPF 529.982.247-25), obtido pela função auth_customer
+CUSTOMER_TOKEN="cole-o-token-de-cliente-aqui"
+
+# Ordens do cliente logado (sem CPF na URL), com o token de cliente
+curl -H "Authorization: Bearer $CUSTOMER_TOKEN" http://localhost:7169/public/service-orders   # 1 ordem em RECEIVED
+
+# Sem token, a API responde 401
+curl -i http://localhost:7169/public/service-orders                                       # 401
 
 # Serviços e materiais (exigem token)
 curl -H "Authorization: Bearer $TOKEN" http://localhost:7169/api/services     # Troca de óleo (ativo)
@@ -171,4 +177,4 @@ Isso para e remove os containers. O banco de testes some junto, sem precisar de 
 
 - `GET /api/service-orders` (interna): traz todas as ordens de serviço, exceto as `DELIVERED`. A ordem segue a sequência do enum de status (`RECEIVED`, `IN_DIAGNOSIS`, `AWAITING_APPROVAL`, `AWAITING_MATERIALS`, `IN_EXECUTION`, `FINISHED`, `CANCELLED`) e, dentro de cada status, as mais antigas primeiro (data de criação e depois `Id`).
 - `?status=` filtra pelo status. Com `?status=DELIVERED` a lista volta vazia, porque as entregues ficam fora da listagem. A ordem continua acessível por `GET /api/service-orders/{id}`.
-- `GET /public/service-orders?document=`: mesma ordem, restrita ao cliente identificado pelo CPF/CNPJ, também sem as `DELIVERED`.
+- `GET /public/service-orders`: mesma ordem, restrita ao cliente do token (o `sub` do token de cliente), também sem as `DELIVERED`. Não recebe mais CPF/CNPJ na URL.

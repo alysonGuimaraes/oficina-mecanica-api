@@ -1,4 +1,4 @@
-using AutoGarage.Application.Commands.ServiceOrders;
+﻿using AutoGarage.Application.Commands.ServiceOrders;
 using AutoGarage.Application.UseCases.ServiceOrders.PublicServiceOrderApproval;
 using Shouldly;
 
@@ -9,7 +9,7 @@ public class PublicServiceOrderApprovalValidatorTests
     [Fact]
     public void Validate_NullApproved_ShouldFail()
     {
-        var command = new PublicServiceOrderApprovalCommand(Guid.NewGuid().ToString(), null);
+        var command = new PublicServiceOrderApprovalCommand(Guid.NewGuid().ToString(), null, Guid.NewGuid());
 
         var result = new PublicServiceOrderApprovalValidator().Validate(command);
 
@@ -22,7 +22,7 @@ public class PublicServiceOrderApprovalValidatorTests
     [InlineData(false)]
     public void Validate_TrueOrFalse_ShouldPass(bool approved)
     {
-        var command = new PublicServiceOrderApprovalCommand(Guid.NewGuid().ToString(), approved);
+        var command = new PublicServiceOrderApprovalCommand(Guid.NewGuid().ToString(), approved, Guid.NewGuid());
 
         var result = new PublicServiceOrderApprovalValidator().Validate(command);
 

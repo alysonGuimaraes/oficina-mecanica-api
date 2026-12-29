@@ -1,26 +1,27 @@
+﻿using AutoGarage.Api.Authentication;
 using AutoGarage.Application.Commands.ServiceOrders;
 using AutoGarage.Application.UseCases.ServiceOrders.ListPublicServiceOrders;
 using AutoGarage.Application.UseCases.ServiceOrders.PublicServiceOrderApproval;
 using AutoGarage.Communication.Requests.ServiceOrders;
 using AutoGarage.Communication.Responses.ServiceOrders;
+using AutoGarage.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AutoGarage.Api.Controllers.ServiceOrders;
 
 [ApiController]
-[AllowAnonymous]
+[Authorize(Policy = JwtAuthenticationSetup.CustomerPolicy)]
 [Route("public/service-orders")]
 public class PublicServiceOrdersController : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ServiceOrderResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<ServiceOrderResponse>>> List(
-        [FromQuery] string? document,
         [FromServices] IListPublicServiceOrdersUseCase useCase,
         CancellationToken cancellationToken)
     {
-        var result = await useCase.Handle(document, cancellationToken);
+        var result = await useCase.Handle(User.GetCustomerId(), cancellationToken);
 
         return Ok(result);
     }
@@ -33,7 +34,7 @@ public class PublicServiceOrdersController : ControllerBase
         [FromServices] IPublicServiceOrderApprovalUseCase useCase,
         CancellationToken cancellationToken)
     {
-        var command = new PublicServiceOrderApprovalCommand(id, request.Approved);
+        var command = new PublicServiceOrderApprovalCommand(id, request.Approved, User.GetCustomerId());
 
         var result = await useCase.Handle(command, cancellationToken);
 

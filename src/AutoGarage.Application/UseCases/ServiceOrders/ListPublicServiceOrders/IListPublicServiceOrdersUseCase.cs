@@ -4,5 +4,5 @@ namespace AutoGarage.Application.UseCases.ServiceOrders.ListPublicServiceOrders;
 
 public interface IListPublicServiceOrdersUseCase
 {
-    Task<IReadOnlyList<ServiceOrderResponse>> Handle(string? document, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ServiceOrderResponse>> Handle(Guid customerId, CancellationToken cancellationToken);
 }

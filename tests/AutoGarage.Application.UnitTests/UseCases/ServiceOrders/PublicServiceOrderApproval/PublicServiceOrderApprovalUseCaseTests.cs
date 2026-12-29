@@ -139,7 +139,7 @@ public class PublicServiceOrderApprovalUseCaseTests
         var sut = CreateSut(null, [], [], nowAfterBudgetDays: 1);
 
         await Should.ThrowAsync<ServiceOrderNotFoundException>(
-            () => sut.UseCase.Handle(new PublicServiceOrderApprovalCommand(Guid.NewGuid().ToString(), true), CancellationToken.None));
+            () => sut.UseCase.Handle(new PublicServiceOrderApprovalCommand(Guid.NewGuid().ToString(), true, Guid.NewGuid()), CancellationToken.None));
     }
 
     [Fact]
@@ -148,7 +148,35 @@ public class PublicServiceOrderApprovalUseCaseTests
         var sut = CreateSut(null, [], [], nowAfterBudgetDays: 1);
 
         await Should.ThrowAsync<InvalidServiceOrderIdException>(
-            () => sut.UseCase.Handle(new PublicServiceOrderApprovalCommand("abc", true), CancellationToken.None));
+            () => sut.UseCase.Handle(new PublicServiceOrderApprovalCommand("abc", true, Guid.NewGuid()), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Handle_OrderOfAnotherCustomer_ShouldThrowNotFoundAndChangeNothing()
+    {
+        var order = AwaitingApproval();
+        var sut = CreateSut(order, [], [], nowAfterBudgetDays: 1);
+
+        await Should.ThrowAsync<ServiceOrderNotFoundException>(
+            () => sut.UseCase.Handle(ApproveAs(order, true, Guid.NewGuid()), CancellationToken.None));
+
+        sut.Orders.Orders[0].Status.ShouldBe(ServiceOrderStatus.AWAITING_APPROVAL);
+        sut.UnitWork.CommitCount.ShouldBe(0);
+        sut.Notifier.Notified.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_OrderOfAnotherCustomerWithExpiredDeadline_ShouldNotCancel()
+    {
+        var order = AwaitingApproval();
+        var sut = CreateSut(order, [], [], nowAfterBudgetDays: 11);
+
+        await Should.ThrowAsync<ServiceOrderNotFoundException>(
+            () => sut.UseCase.Handle(ApproveAs(order, false, Guid.NewGuid()), CancellationToken.None));
+
+        sut.Orders.Orders[0].Status.ShouldBe(ServiceOrderStatus.AWAITING_APPROVAL);
+        sut.Histories.Histories.ShouldBeEmpty();
+        sut.UnitWork.CommitCount.ShouldBe(0);
     }
 
     // Pedido em AWAITING_APPROVAL, com BudgetSentAt preenchido pelo próprio domínio.
@@ -163,7 +191,10 @@ public class PublicServiceOrderApprovalUseCaseTests
     }
 
     private static PublicServiceOrderApprovalCommand Approve(ServiceOrder order, bool approved) =>
-        new(order.Id.ToString(), approved);
+        new(order.Id.ToString(), approved, order.CustomerId);
+
+    private static PublicServiceOrderApprovalCommand ApproveAs(ServiceOrder order, bool approved, Guid customerId) =>
+        new(order.Id.ToString(), approved, customerId);
 
     private static Material StockedMaterial(int stock)
     {

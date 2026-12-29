@@ -52,6 +52,13 @@ public class PublicServiceOrderApprovalUseCase : IPublicServiceOrderApprovalUseC
 
         var order = await _lookup.GetOrder(command.ServiceOrderId, cancellationToken);
 
+        // Só o cliente dono da OS pode responder ao orçamento. Para os outros, a OS não existe:
+        // a resposta é a mesma de id inexistente, e nada é lido de status nem gravado.
+        if (order.CustomerId != command.CustomerId)
+        {
+            throw new ServiceOrderNotFoundException(order.Id);
+        }
+
         if (order.Status != ServiceOrderStatus.AWAITING_APPROVAL)
         {
             throw new ServiceOrderNotAwaitingApprovalException();

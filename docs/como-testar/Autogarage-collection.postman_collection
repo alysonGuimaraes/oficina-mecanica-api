@@ -1,4 +1,4 @@
-{
+﻿{
   "info": {
     "_postman_id": "aabb4133-f659-4e5b-886a-4a446f341d56",
     "name": "oficina mecanica Csharp",
@@ -1223,34 +1223,35 @@
           "name": "Public",
           "item": [
             {
-              "name": "GetAll OS by  Customer document",
+              "name": "GetAll OS of the logged customer",
               "request": {
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/public/service-orders?document=11144477735",
+                  "raw": "{{baseUrl}}/public/service-orders",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "public",
                     "service-orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "document",
-                      "value": "11144477735"
-                    }
                   ]
                 },
                 "auth": {
-                  "type": "noauth"
+                    "type": "bearer",
+                    "bearer": [
+                        {
+                            "key": "token",
+                            "value": "{{customerToken}}",
+                            "type": "string"
+                        }
+                    ]
                 }
               },
               "response": []
             },
             {
-              "name": "Aprove budget",
+              "name": "Approve budget (customer token)",
               "request": {
                 "method": "POST",
                 "header": [],
@@ -1276,7 +1277,14 @@
                   ]
                 },
                 "auth": {
-                  "type": "noauth"
+                    "type": "bearer",
+                    "bearer": [
+                        {
+                            "key": "token",
+                            "value": "{{customerToken}}",
+                            "type": "string"
+                        }
+                    ]
                 }
               },
               "response": []

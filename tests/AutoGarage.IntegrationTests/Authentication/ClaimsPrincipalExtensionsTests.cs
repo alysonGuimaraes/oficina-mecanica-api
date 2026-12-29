@@ -1,4 +1,4 @@
-using AutoGarage.Domain.Common.Exceptions;
+﻿using AutoGarage.Domain.Common.Exceptions;
 using AutoGarage.Domain.Exceptions.Auth.Exceptions;
 using AutoGarage.Infrastructure.Authentication;
 using Shouldly;
@@ -27,6 +27,34 @@ public class ClaimsPrincipalExtensionsTests
 
         exception.ErrorType.ShouldBe("missing-employee-identity");
         exception.ShouldBeAssignableTo<UnauthorizedDomainException>();
+    }
+
+    [Fact]
+    public void GetCustomerId_WithGuidSub_ShouldReturnIt()
+    {
+        var customerId = Guid.NewGuid();
+        var principal = Principal(new Claim(JwtRegisteredClaimNames.Sub, customerId.ToString()));
+
+        principal.GetCustomerId().ShouldBe(customerId);
+    }
+
+    [Fact]
+    public void GetCustomerId_WithoutSub_ShouldThrowUnauthorized()
+    {
+        var principal = Principal(new Claim("role", "CUSTOMER"));
+
+        var exception = Should.Throw<MissingCustomerIdentityException>(() => principal.GetCustomerId());
+
+        exception.ErrorType.ShouldBe("missing-customer-identity");
+        exception.ShouldBeAssignableTo<UnauthorizedDomainException>();
+    }
+
+    [Fact]
+    public void GetCustomerId_WithNonGuidSub_ShouldThrowUnauthorized()
+    {
+        var principal = Principal(new Claim(JwtRegisteredClaimNames.Sub, "42"));
+
+        Should.Throw<MissingCustomerIdentityException>(() => principal.GetCustomerId());
     }
 
     private static ClaimsPrincipal Principal(params Claim[] claims) =>
