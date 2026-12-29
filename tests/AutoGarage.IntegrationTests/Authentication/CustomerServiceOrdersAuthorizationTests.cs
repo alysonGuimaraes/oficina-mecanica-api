@@ -5,14 +5,14 @@ using Shouldly;
 
 namespace AutoGarage.IntegrationTests.Authentication;
 
-// The public service order routes are no longer anonymous: they need a customer token.
+// The customer service order routes are no longer anonymous: they need a customer token.
 // The endpoint-level HTTP check runs after deploy (smoke test); this verifies the attributes that enforce it.
-public class PublicServiceOrdersAuthorizationTests
+public class CustomerServiceOrdersAuthorizationTests
 {
     [Fact]
     public void Controller_RequiresCustomerPolicy()
     {
-        var authorize = typeof(PublicServiceOrdersController)
+        var authorize = typeof(CustomerServiceOrdersController)
             .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
             .Cast<AuthorizeAttribute>()
             .ToList();
@@ -24,7 +24,7 @@ public class PublicServiceOrdersAuthorizationTests
     [Fact]
     public void Controller_IsNotAnonymous()
     {
-        typeof(PublicServiceOrdersController)
+        typeof(CustomerServiceOrdersController)
             .GetCustomAttributes(typeof(AllowAnonymousAttribute), inherit: true)
             .ShouldBeEmpty();
     }

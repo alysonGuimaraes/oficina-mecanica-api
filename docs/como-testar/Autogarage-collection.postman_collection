@@ -1220,7 +1220,7 @@
           ]
         },
         {
-          "name": "Public",
+          "name": "Customer",
           "item": [
             {
               "name": "GetAll OS of the logged customer",
@@ -1228,12 +1228,12 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/public/service-orders",
+                  "raw": "{{baseUrl}}/customer/service-orders",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
-                    "public",
+                    "customer",
                     "service-orders"
                   ]
                 },
@@ -1265,12 +1265,12 @@
                   }
                 },
                 "url": {
-                  "raw": "{{baseUrl}}/public/service-orders/{{serviceOrderID}}/approval",
+                  "raw": "{{baseUrl}}/customer/service-orders/{{serviceOrderID}}/approval",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
-                    "public",
+                    "customer",
                     "service-orders",
                     "{{serviceOrderID}}",
                     "approval"

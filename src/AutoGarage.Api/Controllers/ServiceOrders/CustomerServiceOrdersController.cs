@@ -12,8 +12,8 @@ namespace AutoGarage.Api.Controllers.ServiceOrders;
 
 [ApiController]
 [Authorize(Policy = JwtAuthenticationSetup.CustomerPolicy)]
-[Route("public/service-orders")]
-public class PublicServiceOrdersController : ControllerBase
+[Route("customer/service-orders")]
+public class CustomerServiceOrdersController : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ServiceOrderResponse>), StatusCodes.Status200OK)]
