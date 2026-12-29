@@ -1,4 +1,4 @@
-# CI/CD - Visão Geral
+﻿# CI/CD - Visão Geral
 
 Este projeto utiliza **GitHub Actions** para automatizar validação, build, publicação de imagem e deploy em **Google Kubernetes Engine (GKE)**. Os workflows estão organizados em `.github/workflows/` com responsabilidades bem definidas.
 
@@ -33,8 +33,8 @@ Os workflows utilizam **GitHub Environments** e **Secrets/Vars**:
 | Recurso | Uso |
 |---|---|
 | **Environment `production`** | Gating manual no job `deploy` do `release.yml` (requer aprovação de reviewers). |
-| **Secrets (WIF)** | `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_PROJECT_ID`, `DB_PASSWORD`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `RUNTIME_CONFIG`, `EMAIL_SENDER_API_KEY` |
-| **Vars** | `GCP_REGION`, `JWT_EXPIRES_IN_MINUTES` (inteiro positivo, duração do token em minutos; use `15`), `EMAIL_SENDER_FROM_EMAIL` (remetente verificado no Brevo), `BREVO_ENABLED` (`true` ou `false`; sem valor, o padrão é `false`) |
+| **Secrets (WIF)** | `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_PROJECT_ID`, `DB_PASSWORD`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `RUNTIME_CONFIG` |
+| **Vars** | `GCP_REGION`, `JWT_EXPIRES_IN_MINUTES` (inteiro positivo, duração do token em minutos; use `15`) |
 
 > Autenticação via **Workload Identity Federation (WIF)** (sem chaves JSON).
 

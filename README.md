@@ -1,4 +1,4 @@
-# oficina-mecanica-api
+﻿# oficina-mecanica-api
 
 API para gestão de uma oficina mecânica: clientes, veículos, serviços, peças (materiais) e ordens de serviço, com controle de estoque e aprovação de orçamento pelo cliente.
 
@@ -70,7 +70,7 @@ flowchart LR
     LB --> Pods[Deployment autogarage-api<br/>1 a 3 réplicas via HPA]
     Pods -->|IP privado, VPC| SQL[(Cloud SQL<br/>PostgreSQL 15)]
     CM[ConfigMap<br/>valores não sensíveis] -.-> Pods
-    SEC[Secret<br/>conexão, chave JWT, pepper, API key do Brevo] -.-> Pods
+    SEC[Secret<br/>conexão, chave JWT, pepper] -.-> Pods
 
     subgraph GCP
         subgraph VPC
@@ -107,7 +107,7 @@ O estado do Terraform fica em um bucket GCS, com um prefixo por repositório. A 
 - **Service** `autogarage-api-service` do tipo LoadBalancer, porta 80 para 8080. A exposição pelo Gateway (`HTTPRoute`) entra na fase 4.
 - **HPA** `autogarage-api-hpa`: de 1 a 3 réplicas, escalando por CPU e memória (80%).
 - **PodDisruptionBudget** `autogarage-api-pdb`: no máximo 1 pod indisponível por vez, para que a drenagem de nós não derrube todas as réplicas.
-- **ConfigMap** `autogarage-api-config` com valores não sensíveis, e **Secret** `autogarage-api-secrets` com a conexão com o banco (usuário da aplicação, com a senha lida do Secret Manager), a chave JWT, o pepper das senhas e a API key do Brevo (envio de e-mails). Ambos são gerados pelo pipeline de release, e nenhum deles é commitado.
+- **ConfigMap** `autogarage-api-config` com valores não sensíveis, e **Secret** `autogarage-api-secrets` com a conexão com o banco (usuário da aplicação, com a senha lida do Secret Manager), a chave JWT e o pepper das senhas. Ambos são gerados pelo pipeline de release, e nenhum deles é commitado.
 
 ### Fluxo de deploy
 

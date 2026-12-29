@@ -1,4 +1,4 @@
-# Terraform - infraestrutura na GCP
+﻿# Terraform - infraestrutura na GCP
 
 Os arquivos ficam no repositório `oficina-mecanica-infra` e provisionam a infraestrutura de rede, o banco de dados, o cluster Kubernetes (GKE), o registro de imagens (Artifact Registry), o Gateway e o Cloud Armor. O estado é guardado remotamente, em um bucket do Cloud Storage, com um prefixo por repositório.
 
@@ -68,7 +68,7 @@ Para remover tudo, primeiro confirme que `delete_protection` é `false` e depois
 | `google_compute_network.main_vpc` (`autogarage-vpc`) | Rede isolada para o cluster e o banco. Sem sub-redes automáticas, para controlar os intervalos de IP. |
 | `google_compute_subnetwork.public_subnet` (`10.0.1.0/24`) | Reservada para componentes voltados à internet. Hoje nenhum recurso a usa diretamente. |
 | `google_compute_subnetwork.private_subnet` (`10.0.2.0/24`) | Sub-rede do cluster. Com `private_ip_google_access`, os nós acessam APIs do Google sem IP público. |
-| `google_compute_router.nat_router` e `google_compute_router_nat.nat` | Saída para a internet dos nós privados, que precisam baixar imagens, falar com APIs externas (ex.: envio de e-mails pela API do Brevo) e sem expor IP público. O NAT usa `AUTO_ONLY`, então o IP de saída pode mudar. Se a chave de API do Brevo for restrita a IPs autorizados, reserve um IP estático para o NAT antes de aplicar essa restrição. |
+| `google_compute_router.nat_router` e `google_compute_router_nat.nat` | Saída para a internet dos nós privados, que precisam baixar imagens, falar com APIs externas e sem expor IP público. O NAT usa `AUTO_ONLY`, então o IP de saída pode mudar. |
 
 ### Registro de imagens
 
