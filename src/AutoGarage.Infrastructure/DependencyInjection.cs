@@ -1,6 +1,7 @@
 using AutoGarage.Domain.Repositories;
 using AutoGarage.Domain.Repositories.Customers;
 using AutoGarage.Domain.Repositories.Vehicles;
+using AutoGarage.Application.Outbox.Interfaces;
 using AutoGarage.Application.Services.Authentication;
 using AutoGarage.Domain.Repositories.Employees;
 using AutoGarage.Domain.Repositories.Services;
@@ -93,6 +94,8 @@ public static class DependencyInjection
 
         services.AddScoped<IEmployeeWriteOnlyRepository, EmployeeRepository>();
         services.AddScoped<IEmployeeReadOnlyRepository, EmployeeRepository>();
+
+        services.AddScoped<IOutboxWriter, OutboxWriter>();
 
         services.AddScoped<ICustomerWriteOnlyRepository, CustomerRepository>();
         services.AddScoped<ICustomerReadOnlyRepository, CustomerRepository>();
