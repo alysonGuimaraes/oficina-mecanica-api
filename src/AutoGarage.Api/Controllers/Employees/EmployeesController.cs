@@ -39,6 +39,7 @@ public class EmployeesController : ControllerBase
         return Created(string.Empty, result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<EmployeeResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<EmployeeResponse>>> GetAll(
@@ -50,6 +51,7 @@ public class EmployeesController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = AuthorizationPolicies.Attendant)]
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(EmployeeResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<EmployeeResponse>> GetById(
