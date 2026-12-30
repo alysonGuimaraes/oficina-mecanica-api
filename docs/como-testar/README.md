@@ -4,14 +4,16 @@ Este guia mostra como subir um ambiente de testes completo (PostgreSQL + API) co
 
 ## O que é o ambiente
 
-O `docker-compose.yml` na raiz do projeto sobe dois containers:
+O `docker-compose.yml` na raiz do projeto sobe quatro containers:
 
 | Container | Imagem | Função |
 |---|---|---|
-| `autogarage-db` | `postgres:15` | Banco de testes. Os dados ficam em `tmpfs`: somem quando os containers são removidos. |
-| `autogarage-api` | build a partir do `Dockerfile` | API em `http://localhost:7169`. Cria o banco `autogarage` e roda as migrations no startup. |
+| `autogarage-db` | `postgres:15` | Banco de testes, construído a partir do repositório `oficina-mecanica-db`. Os dados ficam em `tmpfs`: somem quando os containers são removidos. |
+| `autogarage-api` | build a partir do `Dockerfile` | API em `http://localhost:7169`. O schema vem do banco, e a API não cria tabelas. |
+| `autogarage-auth-customer` | build do repositório `oficina-mecanica-serverless` | Função de token de cliente em `http://localhost:8080`. |
+| `autogarage-auth-employee` | build do repositório `oficina-mecanica-serverless` | Função de token de funcionário em `http://localhost:8081`. |
 
-O banco do compose é separado do seu banco local, então os dados de teste nunca se misturam com o que você usa no dia a dia.
+As duas funções usam o mesmo banco da API, então os IDs de cliente nos tokens são os que a API lê. O banco do compose é separado do seu banco local, então os dados de teste nunca se misturam com o que você usa no dia a dia.
 
 ## Pré-requisitos
 
@@ -42,7 +44,7 @@ docker compose logs -f api
 
 ## Autenticação
 
-Todas as rotas exigem um token JWT, exceto `GET /health`. As rotas `/customer/service-orders` exigem o token de **cliente** (emitido pela função `auth_customer`, pelo CPF), e não o de funcionário. Um cliente só vê e só aprova as próprias ordens; para as ordens de outro cliente a resposta é `404`.
+Todas as rotas exigem um token JWT, exceto `GET /health`. As rotas `/customer/service-orders` exigem o token de **cliente** (emitido pela função `auth_customer` em `http://localhost:8080`, pelo CPF), e não o de funcionário. Um cliente só vê e só aprova as próprias ordens; para as ordens de outro cliente a resposta é `404`.
 
 - Em produção, o login de funcionário é feito pela função `auth_employee`, e `POST /auth/login` da API responde `410 Gone`. Localmente, o `docker compose` liga esse endpoint com `Settings__Auth__ApiLoginEnabled=true`, para os testes abaixo.
 - O token vem do login e vale **15 minutos**. Depois disso a API responde `401`, e é preciso fazer login de novo.

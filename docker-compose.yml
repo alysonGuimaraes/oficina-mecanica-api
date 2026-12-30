@@ -1,10 +1,14 @@
 name: autogarage-local
 
-# Ephemeral test environment: PostgreSQL + API.
+# Ephemeral test environment: PostgreSQL + API + the two authentication functions.
 # The database lives in a tmpfs, so nothing persists after `docker compose down`.
 # The database image is built from the oficina-mecanica-db repository (Dockerfile): it applies the schema
 # (migrations) and the local test data on the first start. The API does not create the schema.
-# DB_REPO_CONTEXT overrides the source, for example a branch (...git#branch) or a local checkout for testing.
+# The functions are built from the oficina-mecanica-serverless repository and share this database, so the
+# customer ids in their tokens are the ids the API reads.
+# DB_REPO_CONTEXT and SERVERLESS_REPO_CONTEXT override the sources, for example a branch (...git#branch)
+# or a local checkout for testing.
+# Customer function: http://localhost:8080   Employee function: http://localhost:8081   API: http://localhost:7169
 # Start with:   docker compose up --build -d
 # Reset data:   docker compose down && docker compose up --build -d
 # The values below are throwaway test values, not secrets. Never reuse them in production.
@@ -49,8 +53,59 @@ services:
       # Connects to the db service by its compose name. The schema and the local seed come from the db image.
       - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=autogarage;Username=postgres;Password=postgres
       # Outside a developer machine there are no user-secrets, so these keys must be provided explicitly.
-      - Settings__Auth__EmployeeKey=compose-test-jwt-key-not-a-secret-0123456789
+      # The keys and issuers are the ones the functions sign with (same values as the auth-* services below).
+      - Settings__Auth__EmployeeKey=chave-local-funcionario-com-pelo-menos-32-bytes
+      - Settings__Auth__EmployeeIssuer=http://localhost:8081
+      - Settings__Auth__CustomerKey=chave-local-de-teste-com-pelo-menos-32-caracteres
+      - Settings__Auth__CustomerIssuer=http://localhost:8080
       # Local only: keeps the API login available for the local test guide. Production leaves it off.
       - Settings__Auth__ApiLoginEnabled=true
       - Settings__Password__AdditionalKey=compose-test-pepper
+    restart: unless-stopped
+
+  # Customer token function. Same image as the serverless repository's Dockerfile, serving auth_customer.
+  auth-customer:
+    container_name: autogarage-auth-customer
+    build:
+      context: ${SERVERLESS_REPO_CONTEXT:-https://github.com/alysonGuimaraes/oficina-mecanica-serverless.git#main}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      - CUSTOMER_TOKEN_ISSUER=http://localhost:8080
+      # env:// reads the value from the environment. Local only: in the cloud these are Secret Manager resource names.
+      - CUSTOMER_JWT_KEY_SECRET=env://CUSTOMER_JWT_KEY
+      - CUSTOMER_JWT_KEY=chave-local-de-teste-com-pelo-menos-32-caracteres
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD_SECRET=env://DB_PASSWORD
+      - DB_PASSWORD=postgres
+    restart: unless-stopped
+
+  # Employee token function. Same image as above, serving auth_employee.
+  auth-employee:
+    container_name: autogarage-auth-employee
+    build:
+      context: ${SERVERLESS_REPO_CONTEXT:-https://github.com/alysonGuimaraes/oficina-mecanica-serverless.git#main}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8081:8080"
+    environment:
+      - FUNCTION_TARGET=auth_employee
+      - EMPLOYEE_TOKEN_ISSUER=http://localhost:8081
+      - EMPLOYEE_JWT_KEY_SECRET=env://EMPLOYEE_JWT_KEY
+      - EMPLOYEE_JWT_KEY=chave-local-funcionario-com-pelo-menos-32-bytes
+      - PASSWORD_PEPPER_SECRET=env://PASSWORD_PEPPER
+      # Must match Settings__Password__AdditionalKey of the api service, or no seeded password is accepted.
+      - PASSWORD_PEPPER=compose-test-pepper
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD_SECRET=env://DB_PASSWORD
+      - DB_PASSWORD=postgres
     restart: unless-stopped
