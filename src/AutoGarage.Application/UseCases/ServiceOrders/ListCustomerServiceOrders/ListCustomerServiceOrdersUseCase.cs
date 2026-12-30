@@ -3,14 +3,14 @@ using AutoGarage.Domain.Enums.ServiceOrders;
 using AutoGarage.Domain.Repositories.ServiceOrders.ServiceOrders;
 using MapsterMapper;
 
-namespace AutoGarage.Application.UseCases.ServiceOrders.ListPublicServiceOrders;
+namespace AutoGarage.Application.UseCases.ServiceOrders.ListCustomerServiceOrders;
 
-public class ListPublicServiceOrdersUseCase : IListPublicServiceOrdersUseCase
+public class ListCustomerServiceOrdersUseCase : IListCustomerServiceOrdersUseCase
 {
     private readonly IServiceOrderReadOnlyRepository _serviceOrderReadOnlyRepository;
     private readonly IMapper _mapper;
 
-    public ListPublicServiceOrdersUseCase(
+    public ListCustomerServiceOrdersUseCase(
         IServiceOrderReadOnlyRepository serviceOrderReadOnlyRepository,
         IMapper mapper)
     {

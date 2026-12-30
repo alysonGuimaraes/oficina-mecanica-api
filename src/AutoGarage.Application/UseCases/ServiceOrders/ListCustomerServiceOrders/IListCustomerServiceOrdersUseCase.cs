@@ -1,8 +1,8 @@
 using AutoGarage.Communication.Responses.ServiceOrders;
 
-namespace AutoGarage.Application.UseCases.ServiceOrders.ListPublicServiceOrders;
+namespace AutoGarage.Application.UseCases.ServiceOrders.ListCustomerServiceOrders;
 
-public interface IListPublicServiceOrdersUseCase
+public interface IListCustomerServiceOrdersUseCase
 {
     Task<IReadOnlyList<ServiceOrderResponse>> Handle(Guid customerId, CancellationToken cancellationToken);
 }

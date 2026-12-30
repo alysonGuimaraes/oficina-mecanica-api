@@ -1,4 +1,4 @@
-using AutoGarage.Application.UseCases.ServiceOrders.ListPublicServiceOrders;
+using AutoGarage.Application.UseCases.ServiceOrders.ListCustomerServiceOrders;
 using AutoGarage.CommonTestUtilities.Mapper;
 using AutoGarage.CommonTestUtilities.Repositories.ServiceOrders;
 using AutoGarage.Domain.Entities;
@@ -6,9 +6,9 @@ using AutoGarage.Domain.Enums.ServiceOrders;
 using AutoGarage.Domain.ValueObjects;
 using Shouldly;
 
-namespace AutoGarage.Application.UnitTests.UseCases.ServiceOrders.ListPublicServiceOrders;
+namespace AutoGarage.Application.UnitTests.UseCases.ServiceOrders.ListCustomerServiceOrders;
 
-public class ListPublicServiceOrdersUseCaseTests
+public class ListCustomerServiceOrdersUseCaseTests
 {
     [Fact]
     public async Task Handle_CustomerWithOrders_ShouldReturnOrdersExceptDelivered()
@@ -79,7 +79,7 @@ public class ListPublicServiceOrdersUseCaseTests
         return Customer.Create("John", new Document(document), "john@autogarage.com", "41", "999999999");
     }
 
-    private static ListPublicServiceOrdersUseCaseSut CreateSut(IEnumerable<ServiceOrder> orders)
+    private static ListCustomerServiceOrdersUseCaseSut CreateSut(IEnumerable<ServiceOrder> orders)
     {
         var serviceOrderRepository = new FakeServiceOrderRepository();
         foreach (var order in orders)
@@ -87,10 +87,10 @@ public class ListPublicServiceOrdersUseCaseTests
             serviceOrderRepository.Add(order, CancellationToken.None).Wait();
         }
 
-        var useCase = new ListPublicServiceOrdersUseCase(serviceOrderRepository, MapperBuilder.Build());
+        var useCase = new ListCustomerServiceOrdersUseCase(serviceOrderRepository, MapperBuilder.Build());
 
-        return new ListPublicServiceOrdersUseCaseSut(useCase);
+        return new ListCustomerServiceOrdersUseCaseSut(useCase);
     }
 
-    private sealed record ListPublicServiceOrdersUseCaseSut(ListPublicServiceOrdersUseCase UseCase);
+    private sealed record ListCustomerServiceOrdersUseCaseSut(ListCustomerServiceOrdersUseCase UseCase);
 }

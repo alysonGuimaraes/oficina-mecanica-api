@@ -1,7 +1,7 @@
 ﻿using AutoGarage.Api.Authentication;
 using AutoGarage.Application.Commands.ServiceOrders;
-using AutoGarage.Application.UseCases.ServiceOrders.ListPublicServiceOrders;
-using AutoGarage.Application.UseCases.ServiceOrders.PublicServiceOrderApproval;
+using AutoGarage.Application.UseCases.ServiceOrders.ListCustomerServiceOrders;
+using AutoGarage.Application.UseCases.ServiceOrders.CustomerServiceOrderApproval;
 using AutoGarage.Communication.Requests.ServiceOrders;
 using AutoGarage.Communication.Responses.ServiceOrders;
 using AutoGarage.Infrastructure.Authentication;
@@ -18,7 +18,7 @@ public class CustomerServiceOrdersController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ServiceOrderResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<ServiceOrderResponse>>> List(
-        [FromServices] IListPublicServiceOrdersUseCase useCase,
+        [FromServices] IListCustomerServiceOrdersUseCase useCase,
         CancellationToken cancellationToken)
     {
         var result = await useCase.Handle(User.GetCustomerId(), cancellationToken);
@@ -30,11 +30,11 @@ public class CustomerServiceOrdersController : ControllerBase
     [ProducesResponseType(typeof(ServiceOrderApprovalResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<ServiceOrderApprovalResponse>> Approval(
         [FromRoute] string id,
-        [FromBody] PublicServiceOrderApprovalRequest request,
-        [FromServices] IPublicServiceOrderApprovalUseCase useCase,
+        [FromBody] CustomerServiceOrderApprovalRequest request,
+        [FromServices] ICustomerServiceOrderApprovalUseCase useCase,
         CancellationToken cancellationToken)
     {
-        var command = new PublicServiceOrderApprovalCommand(id, request.Approved, User.GetCustomerId());
+        var command = new CustomerServiceOrderApprovalCommand(id, request.Approved, User.GetCustomerId());
 
         var result = await useCase.Handle(command, cancellationToken);
 

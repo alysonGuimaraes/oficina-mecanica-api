@@ -1,6 +1,6 @@
 ﻿using AutoGarage.Application.Commands.ServiceOrders;
 using AutoGarage.Application.Services.ServiceOrders;
-using AutoGarage.Application.UseCases.ServiceOrders.PublicServiceOrderApproval;
+using AutoGarage.Application.UseCases.ServiceOrders.CustomerServiceOrderApproval;
 using AutoGarage.CommonTestUtilities.Notifications;
 using AutoGarage.CommonTestUtilities.Repositories;
 using AutoGarage.CommonTestUtilities.Repositories.Employees;
@@ -13,9 +13,9 @@ using AutoGarage.Domain.Exceptions.ServiceOrders.Exceptions;
 using AutoGarage.Domain.Shared;
 using Shouldly;
 
-namespace AutoGarage.Application.UnitTests.UseCases.ServiceOrders.PublicServiceOrderApproval;
+namespace AutoGarage.Application.UnitTests.UseCases.ServiceOrders.CustomerServiceOrderApproval;
 
-public class PublicServiceOrderApprovalUseCaseTests
+public class CustomerServiceOrderApprovalUseCaseTests
 {
     private const int DeadlineDays = 10;
 
@@ -139,7 +139,7 @@ public class PublicServiceOrderApprovalUseCaseTests
         var sut = CreateSut(null, [], [], nowAfterBudgetDays: 1);
 
         await Should.ThrowAsync<ServiceOrderNotFoundException>(
-            () => sut.UseCase.Handle(new PublicServiceOrderApprovalCommand(Guid.NewGuid().ToString(), true, Guid.NewGuid()), CancellationToken.None));
+            () => sut.UseCase.Handle(new CustomerServiceOrderApprovalCommand(Guid.NewGuid().ToString(), true, Guid.NewGuid()), CancellationToken.None));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public class PublicServiceOrderApprovalUseCaseTests
         var sut = CreateSut(null, [], [], nowAfterBudgetDays: 1);
 
         await Should.ThrowAsync<InvalidServiceOrderIdException>(
-            () => sut.UseCase.Handle(new PublicServiceOrderApprovalCommand("abc", true, Guid.NewGuid()), CancellationToken.None));
+            () => sut.UseCase.Handle(new CustomerServiceOrderApprovalCommand("abc", true, Guid.NewGuid()), CancellationToken.None));
     }
 
     [Fact]
@@ -190,10 +190,10 @@ public class PublicServiceOrderApprovalUseCaseTests
         return order;
     }
 
-    private static PublicServiceOrderApprovalCommand Approve(ServiceOrder order, bool approved) =>
+    private static CustomerServiceOrderApprovalCommand Approve(ServiceOrder order, bool approved) =>
         new(order.Id.ToString(), approved, order.CustomerId);
 
-    private static PublicServiceOrderApprovalCommand ApproveAs(ServiceOrder order, bool approved, Guid customerId) =>
+    private static CustomerServiceOrderApprovalCommand ApproveAs(ServiceOrder order, bool approved, Guid customerId) =>
         new(order.Id.ToString(), approved, customerId);
 
     private static Material StockedMaterial(int stock)
@@ -264,7 +264,7 @@ public class PublicServiceOrderApprovalUseCaseTests
         var lookup = new ServiceOrderLookup(orderRepository, new FakeEmployeeRepository());
         var stockDebit = new ServiceOrderStockDebit(rowRepository, materialRepository, materialRepository, transactionRepository);
 
-        var useCase = new PublicServiceOrderApprovalUseCase(
+        var useCase = new CustomerServiceOrderApprovalUseCase(
             lookup,
             stockDebit,
             orderRepository,
@@ -282,7 +282,7 @@ public class PublicServiceOrderApprovalUseCaseTests
     }
 
     private sealed record ApprovalSut(
-        PublicServiceOrderApprovalUseCase UseCase,
+        CustomerServiceOrderApprovalUseCase UseCase,
         FakeServiceOrderRepository Orders,
         FakeServiceOrderStatusHistoryRepository Histories,
         FakeMaterialTransactionRepository Transactions,
