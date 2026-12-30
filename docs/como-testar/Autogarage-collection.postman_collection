@@ -1,4 +1,4 @@
-{
+﻿{
   "info": {
     "_postman_id": "aabb4133-f659-4e5b-886a-4a446f341d56",
     "name": "oficina mecanica Csharp",
@@ -1220,37 +1220,38 @@
           ]
         },
         {
-          "name": "Public",
+          "name": "Customer",
           "item": [
             {
-              "name": "GetAll OS by  Customer document",
+              "name": "GetAll OS of the logged customer",
               "request": {
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/public/service-orders?document=11144477735",
+                  "raw": "{{baseUrl}}/customer/service-orders",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
-                    "public",
+                    "customer",
                     "service-orders"
-                  ],
-                  "query": [
-                    {
-                      "key": "document",
-                      "value": "11144477735"
-                    }
                   ]
                 },
                 "auth": {
-                  "type": "noauth"
+                    "type": "bearer",
+                    "bearer": [
+                        {
+                            "key": "token",
+                            "value": "{{customerToken}}",
+                            "type": "string"
+                        }
+                    ]
                 }
               },
               "response": []
             },
             {
-              "name": "Aprove budget",
+              "name": "Approve budget (customer token)",
               "request": {
                 "method": "POST",
                 "header": [],
@@ -1264,19 +1265,26 @@
                   }
                 },
                 "url": {
-                  "raw": "{{baseUrl}}/public/service-orders/{{serviceOrderID}}/approval",
+                  "raw": "{{baseUrl}}/customer/service-orders/{{serviceOrderID}}/approval",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
-                    "public",
+                    "customer",
                     "service-orders",
                     "{{serviceOrderID}}",
                     "approval"
                   ]
                 },
                 "auth": {
-                  "type": "noauth"
+                    "type": "bearer",
+                    "bearer": [
+                        {
+                            "key": "token",
+                            "value": "{{customerToken}}",
+                            "type": "string"
+                        }
+                    ]
                 }
               },
               "response": []

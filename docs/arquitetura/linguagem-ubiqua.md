@@ -58,7 +58,7 @@ As transições permitidas estão em `StateMachines/ServiceOrderTransitions.cs`,
 | Abrir OS | `POST /api/service-orders` | Cria a OS em `RECEIVED` |
 | Iniciar diagnóstico | `POST /api/service-orders/{id}/diagnosis` | `RECEIVED` para `IN_DIAGNOSIS` |
 | Enviar orçamento | `POST /api/service-orders/{id}/budget` | `IN_DIAGNOSIS` para `AWAITING_APPROVAL` |
-| Aprovar ou recusar orçamento | `POST /public/service-orders/{id}/approval` | Aprovação leva a `IN_EXECUTION` ou `AWAITING_MATERIALS`; recusa leva a `FINISHED` |
+| Aprovar ou recusar orçamento | `POST /customer/service-orders/{id}/approval` | Aprovação leva a `IN_EXECUTION` ou `AWAITING_MATERIALS`; recusa leva a `FINISHED` |
 | Iniciar execução | `POST /api/service-orders/{id}/in-execution` | `AWAITING_MATERIALS` para `IN_EXECUTION`, com baixa de estoque |
 | Finalizar | `POST /api/service-orders/{id}/completion` | Leva a `FINISHED`, com observação |
 | Entregar | `POST /api/service-orders/{id}/delivery` | Leva a `DELIVERED` |

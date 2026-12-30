@@ -9,9 +9,9 @@ using AutoGarage.Domain.Repositories;
 using AutoGarage.Domain.Repositories.ServiceOrders.ServiceOrders;
 using AutoGarage.Domain.Repositories.ServiceOrders.ServiceOrderStatusHistories;
 
-namespace AutoGarage.Application.UseCases.ServiceOrders.PublicServiceOrderApproval;
+namespace AutoGarage.Application.UseCases.ServiceOrders.CustomerServiceOrderApproval;
 
-public class PublicServiceOrderApprovalUseCase : IPublicServiceOrderApprovalUseCase
+public class CustomerServiceOrderApprovalUseCase : ICustomerServiceOrderApprovalUseCase
 {
     private const string ApprovalExpiredReason = "Approval deadline expired.";
     private const string ApprovedMessage = "Budget approved.";
@@ -26,7 +26,7 @@ public class PublicServiceOrderApprovalUseCase : IPublicServiceOrderApprovalUseC
     private readonly ServiceOrderApprovalSettings _settings;
     private readonly TimeProvider _timeProvider;
 
-    public PublicServiceOrderApprovalUseCase(
+    public CustomerServiceOrderApprovalUseCase(
         ServiceOrderLookup lookup,
         ServiceOrderStockDebit stockDebit,
         IServiceOrderWriteOnlyRepository serviceOrderWriteOnlyRepository,
@@ -46,11 +46,18 @@ public class PublicServiceOrderApprovalUseCase : IPublicServiceOrderApprovalUseC
         _timeProvider = timeProvider;
     }
 
-    public async Task<ServiceOrderApprovalResponse> Handle(PublicServiceOrderApprovalCommand command, CancellationToken cancellationToken)
+    public async Task<ServiceOrderApprovalResponse> Handle(CustomerServiceOrderApprovalCommand command, CancellationToken cancellationToken)
     {
         Validate(command);
 
         var order = await _lookup.GetOrder(command.ServiceOrderId, cancellationToken);
+
+        // Só o cliente dono da OS pode responder ao orçamento. Para os outros, a OS não existe:
+        // a resposta é a mesma de id inexistente, e nada é lido de status nem gravado.
+        if (order.CustomerId != command.CustomerId)
+        {
+            throw new ServiceOrderNotFoundException(order.Id);
+        }
 
         if (order.Status != ServiceOrderStatus.AWAITING_APPROVAL)
         {
@@ -103,9 +110,9 @@ public class PublicServiceOrderApprovalUseCase : IPublicServiceOrderApprovalUseC
         return new ServiceOrderApprovalResponse(ApprovedMessage);
     }
 
-    private static void Validate(PublicServiceOrderApprovalCommand command)
+    private static void Validate(CustomerServiceOrderApprovalCommand command)
     {
-        var result = new PublicServiceOrderApprovalValidator().Validate(command);
+        var result = new CustomerServiceOrderApprovalValidator().Validate(command);
 
         if (!result.IsValid)
         {
