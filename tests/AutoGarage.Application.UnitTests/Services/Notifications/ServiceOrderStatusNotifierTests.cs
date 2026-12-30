@@ -1,4 +1,4 @@
-using AutoGarage.Application.Outbox.Enums;
+﻿using AutoGarage.Application.Outbox.Enums;
 using AutoGarage.Application.Services.Notifications;
 using AutoGarage.CommonTestUtilities.Outbox;
 using AutoGarage.CommonTestUtilities.Repositories.Customers;
@@ -96,7 +96,24 @@ public class ServiceOrderStatusNotifierTests
         message.Body.ShouldNotContain("52998224725");
     }
 
-    private static ServiceOrderStatusNotifier CreateSut(FakeOutboxWriter outbox, params Customer[] customers)
+    [Fact]
+    public async Task NotifyAsync_NotificationsDisabled_ShouldNotQueueAnything()
+    {
+        var customer = Customer.Create("Ana", new Document(CustomerDocument), "ana@autogarage.local", "41", "999990001");
+        var order = ServiceOrder.Create(customer.Id, Guid.NewGuid());
+        var history = ServiceOrderStatusHistory.ForStatusChange(order.Id, null, ServiceOrderStatus.RECEIVED, Guid.NewGuid());
+        var outbox = new FakeOutboxWriter();
+        var sut = CreateSut(outbox, [customer], enabled: false);
+
+        await sut.NotifyAsync(order, history, CancellationToken.None);
+
+        outbox.Messages.ShouldBeEmpty();
+    }
+
+    private static ServiceOrderStatusNotifier CreateSut(FakeOutboxWriter outbox, params Customer[] customers) =>
+        CreateSut(outbox, customers, enabled: true);
+
+    private static ServiceOrderStatusNotifier CreateSut(FakeOutboxWriter outbox, Customer[] customers, bool enabled)
     {
         var customerRepository = new FakeCustomerRepository();
         foreach (var customer in customers)
@@ -104,6 +121,10 @@ public class ServiceOrderStatusNotifierTests
             customerRepository.WithCustomer(customer);
         }
 
-        return new ServiceOrderStatusNotifier(customerRepository, outbox, NullLogger<ServiceOrderStatusNotifier>.Instance);
+        return new ServiceOrderStatusNotifier(
+            customerRepository,
+            outbox,
+            new NotificationSettings(enabled),
+            NullLogger<ServiceOrderStatusNotifier>.Instance);
     }
 }
