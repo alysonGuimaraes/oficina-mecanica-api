@@ -49,8 +49,8 @@ using AutoGarage.Application.UseCases.ServiceOrders.CompleteServiceOrder;
 using AutoGarage.Application.UseCases.ServiceOrders.StartServiceOrderExecution;
 using AutoGarage.Application.UseCases.ServiceOrders.RemoveServiceFromServiceOrder;
 using AutoGarage.Application.UseCases.ServiceOrders.ListServiceOrders;
-using AutoGarage.Application.UseCases.ServiceOrders.ListPublicServiceOrders;
-using AutoGarage.Application.UseCases.ServiceOrders.PublicServiceOrderApproval;
+using AutoGarage.Application.UseCases.ServiceOrders.ListCustomerServiceOrders;
+using AutoGarage.Application.UseCases.ServiceOrders.CustomerServiceOrderApproval;
 using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Configuration;
@@ -130,8 +130,8 @@ public static class DependencyInjection
         services.AddScoped<IStartServiceOrderExecutionUseCase, StartServiceOrderExecutionUseCase>();
         services.AddScoped<ICompleteServiceOrderUseCase, CompleteServiceOrderUseCase>();
         services.AddScoped<ICancelServiceOrderUseCase, CancelServiceOrderUseCase>();
-        services.AddScoped<IListPublicServiceOrdersUseCase, ListPublicServiceOrdersUseCase>();
-        services.AddScoped<IPublicServiceOrderApprovalUseCase, PublicServiceOrderApprovalUseCase>();
+        services.AddScoped<IListCustomerServiceOrdersUseCase, ListCustomerServiceOrdersUseCase>();
+        services.AddScoped<ICustomerServiceOrderApprovalUseCase, CustomerServiceOrderApprovalUseCase>();
         services.AddScoped<IServiceOrderStatusNotifier, ServiceOrderStatusNotifier>();
     }
 
