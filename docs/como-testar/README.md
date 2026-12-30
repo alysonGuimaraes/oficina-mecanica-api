@@ -4,7 +4,7 @@ Este guia mostra como subir um ambiente de testes completo (PostgreSQL + API) co
 
 ## O que é o ambiente
 
-O `docker-compose.yml` na raiz do projeto sobe quatro containers:
+O `docker-compose.yml` na raiz do projeto sobe cinco containers:
 
 | Container | Imagem | Função |
 |---|---|---|
@@ -12,6 +12,9 @@ O `docker-compose.yml` na raiz do projeto sobe quatro containers:
 | `autogarage-api` | build a partir do `Dockerfile` | API em `http://localhost:7169`. O schema vem do banco, e a API não cria tabelas. |
 | `autogarage-auth-customer` | build do repositório `oficina-mecanica-serverless` | Função de token de cliente em `http://localhost:8080`. |
 | `autogarage-auth-employee` | build do repositório `oficina-mecanica-serverless` | Função de token de funcionário em `http://localhost:8081`. |
+| `autogarage-send-notifications` | build do repositório `oficina-mecanica-serverless` | Envio da outbox em `http://localhost:8082`. Cada `POST` processa um lote. A chave do Brevo é de teste, então nenhum e-mail é entregue; a linha fica com a tentativa e o erro registrados. |
+
+Notificações vêm desligadas. Para gravar as mensagens na outbox, suba com `NOTIFICATIONS_ENABLED=true docker compose up -d api`. Volte ao padrão com `NOTIFICATIONS_ENABLED= docker compose up -d api`.
 
 As duas funções usam o mesmo banco da API, então os IDs de cliente nos tokens são os que a API lê. O banco do compose é separado do seu banco local, então os dados de teste nunca se misturam com o que você usa no dia a dia.
 
